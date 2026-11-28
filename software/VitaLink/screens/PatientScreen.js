@@ -10,6 +10,7 @@ import * as Animatable from 'react-native-animatable';
 import { colors } from '../constants/theme';
 import { useAlertaActiva, cancelarAlerta, listaVistas } from '../constants/alertas';
 import VistoPorFamilia from '../components/VistoPorFamilia';
+import AjustesPaciente from '../components/AjustesPaciente';
 import { setPulseraActiva } from '../services/pulseraActiva';
 import VitalsPanel, { mostrarValor } from '../components/VitalsPanel';
 import { EmergencyBackdrop, EmergencyHero, EmergencyStatusPill, EmergencyVitals, HoldToConfirm } from '../components/EmergencyVisuals';
@@ -50,6 +51,8 @@ export default function PatientScreen({ navigation }) {
 
   // Estados OTA y Ajustes
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [vistaAjustes, setVistaAjustes] = useState('principal'); // 'principal' | 'avanzadas'
+  const volverAAjustesRef = useRef(false);
   const [firmwareVersion, setFirmwareVersion] = useState('--');
   const [updateInfo, setUpdateInfo] = useState(null);
   const [showOtaModal, setShowOtaModal] = useState(false);
@@ -184,6 +187,57 @@ export default function PatientScreen({ navigation }) {
       escribirEnPulsera('X');
     }
   }, [alertaActiva?.id, cantidadVistas]);
+
+  // Los ajustes tapan toda la pantalla: si empieza una emergencia se cierran para que se vea
+  useEffect(() => {
+    if (!alertaActiva) return;
+    volverAAjustesRef.current = false;
+    setShowSettingsModal(false);
+  }, [alertaActiva?.id]);
+
+  // Al volver de una pantalla abierta desde los ajustes, mostrarlos de nuevo en la misma vista
+  useEffect(() => navigation.addListener('focus', () => {
+    if (volverAAjustesRef.current && !alertaActivaRef.current) setShowSettingsModal(true);
+    volverAAjustesRef.current = false;
+  }), [navigation]);
+
+  const abrirAjustes = () => {
+    setVistaAjustes('principal');
+    setShowSettingsModal(true);
+  };
+
+  const abrirDesdeAjustes = (pantalla) => {
+    volverAAjustesRef.current = true;
+    setShowSettingsModal(false);
+    navigation.navigate(pantalla);
+  };
+
+  // Permitir que Android no cierre la app en segundo plano
+  const configurarSegundoPlano = async () => {
+    const restringida = await abrirAjustesBateria();
+    if (!restringida) {
+      Alert.alert('Listo', 'VitaLink ya puede funcionar en segundo plano. Si tu celular tiene un "ahorro de batería" propio, agregá VitaLink como excepción.');
+    }
+  };
+
+  // Reiniciar la pulsera (por si queda trabada)
+  const confirmarReinicio = () => {
+    Alert.alert(
+      'Reiniciar pulsera',
+      'La pulsera se va a apagar y prender. Va a estar desconectada unos segundos y después se vuelve a conectar sola.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Reiniciar',
+          style: 'destructive',
+          onPress: () => {
+            setShowSettingsModal(false);
+            escribirEnPulsera('R');
+          },
+        },
+      ]
+    );
+  };
 
   // Guía para el permiso "Mostrar sobre otras apps" (alerta a pantalla completa con la app cerrada)
   const configurarPantallaCompleta = () => {
@@ -1350,7 +1404,7 @@ export default function PatientScreen({ navigation }) {
             </View>
           </View>
         </View>
-        <TouchableOpacity style={styles.profileBtn} onPress={() => setShowSettingsModal(true)} activeOpacity={0.7}>
+        <TouchableOpacity style={styles.profileBtn} onPress={abrirAjustes} activeOpacity={0.7}>
           <MaterialCommunityIcons name="cog-outline" size={24} color="#D1D5DB" />
         </TouchableOpacity>
       </View>
@@ -1503,195 +1557,22 @@ export default function PatientScreen({ navigation }) {
       </Animatable.View>
       )}
 
-      {/* Modal de Ajustes (contiene versión y actualización de pulsera + acceso al perfil) */}
-      <Modal statusBarTranslucent={true} navigationBarTranslucent={true}
+      <AjustesPaciente
         visible={showSettingsModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowSettingsModal(false)}
-      >
-        <View style={styles.otaModalOverlay}>
-          <Animatable.View animation="zoomIn" duration={300} style={styles.otaModalCard}>
-            <View style={styles.otaModalHeader}>
-              <View style={styles.otaModalIconCircle}>
-                <MaterialCommunityIcons name="cog-outline" size={26} color="#E04644" />
-              </View>
-              <View style={{ flex: 1, marginLeft: 12 }}>
-                <Text style={styles.otaModalTitle}>Ajustes</Text>
-                <Text style={styles.otaModalSubtitle}>
-                  {connected ? `Pulsera conectada • v${firmwareVersion}` : 'Pulsera desconectada'}
-                </Text>
-              </View>
-              <TouchableOpacity
-                onPress={() => setShowSettingsModal(false)}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              >
-                <MaterialCommunityIcons name="close" size={22} color="#9CA3AF" />
-              </TouchableOpacity>
-            </View>
-
-            {/* Tarjeta de Firmware y Actualización OTA dentro de Ajustes */}
-            <View style={[styles.otaSectionCard, { marginBottom: 14, marginTop: 0 }]}>
-              <View style={styles.otaVersionRow}>
-                <View style={styles.otaVersionBadge}>
-                  <MaterialCommunityIcons name="chip" size={18} color="#E04644" style={{ marginRight: 8 }} />
-                  <Text style={styles.otaVersionText}>
-                    Versión de pulsera: <Text style={styles.otaVersionHighlight}>v{firmwareVersion}</Text>
-                  </Text>
-                </View>
-              </View>
-
-              <TouchableOpacity
-                style={styles.otaCheckBtn}
-                onPress={checkFirmwareUpdate}
-                disabled={otaStatus === 'checking' || otaStatus === 'downloading' || otaStatus === 'transferring'}
-                activeOpacity={0.8}
-              >
-                <MaterialCommunityIcons name="cloud-download-outline" size={20} color="#FFFFFF" style={{ marginRight: 8 }} />
-                <Text style={styles.otaCheckBtnText}>Buscar actualización de pulsera</Text>
-              </TouchableOpacity>
-            </View>
-
-            {/* Alerta a pantalla completa con la app cerrada */}
-            <TouchableOpacity
-              style={[styles.settingsProfileBtn, { marginBottom: 10 }]}
-              onPress={() => { setShowSettingsModal(false); configurarPantallaCompleta(); }}
-              activeOpacity={0.8}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-                <MaterialCommunityIcons name="cellphone-screenshot" size={20} color={colors.danger} style={{ marginRight: 10 }} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.otaCheckBtnText}>Alerta a pantalla completa</Text>
-                  <Text style={styles.settingsHint}>Mostrar la emergencia aunque la app esté cerrada</Text>
-                </View>
-              </View>
-              <MaterialCommunityIcons name="chevron-right" size={20} color="#9CA3AF" />
-            </TouchableOpacity>
-
-            {/* Permitir que Android no cierre la app en segundo plano */}
-            <TouchableOpacity
-              style={[styles.settingsProfileBtn, { marginBottom: 10 }]}
-              onPress={async () => {
-                const restringida = await abrirAjustesBateria();
-                if (!restringida) {
-                  Alert.alert('Listo', 'VitaLink ya puede funcionar en segundo plano. Si tu celular tiene un "ahorro de batería" propio, agregá VitaLink como excepción.');
-                }
-              }}
-              activeOpacity={0.8}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-                <MaterialCommunityIcons name="battery-heart-variant" size={20} color={colors.ok} style={{ marginRight: 10 }} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.otaCheckBtnText}>Monitoreo en segundo plano</Text>
-                  <Text style={styles.settingsHint}>Evita que Android cierre VitaLink con la pantalla apagada</Text>
-                </View>
-              </View>
-              <MaterialCommunityIcons name="chevron-right" size={20} color="#9CA3AF" />
-            </TouchableOpacity>
-
-            {/* Calibración del detector de caídas (gráfico en vivo y umbrales) */}
-            <TouchableOpacity
-              style={[styles.settingsProfileBtn, { marginBottom: 10 }]}
-              onPress={() => {
-                if (!connected) {
-                  Alert.alert('Pulsera desconectada', 'Conectá la pulsera para calibrar la detección de caídas.');
-                  return;
-                }
-                setShowSettingsModal(false);
-                navigation.navigate('CalibracionCaidas');
-              }}
-              activeOpacity={0.8}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-                <MaterialCommunityIcons name="chart-bell-curve-cumulative" size={20} color={colors.oxygen} style={{ marginRight: 10 }} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.otaCheckBtnText}>Calibrar detección de caídas</Text>
-                  <Text style={styles.settingsHint}>Gráfico en vivo del acelerómetro y ajuste de umbrales</Text>
-                </View>
-              </View>
-              <MaterialCommunityIcons name="chevron-right" size={20} color="#9CA3AF" />
-            </TouchableOpacity>
-
-            {/* Calibración del sensor de pulso (onda en vivo y parámetros) */}
-            <TouchableOpacity
-              style={[styles.settingsProfileBtn, { marginBottom: 10 }]}
-              onPress={() => {
-                if (!connected) {
-                  Alert.alert('Pulsera desconectada', 'Conectá la pulsera para calibrar el sensor de pulso.');
-                  return;
-                }
-                setShowSettingsModal(false);
-                navigation.navigate('CalibracionPulso');
-              }}
-              activeOpacity={0.8}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-                <MaterialCommunityIcons name="heart-pulse" size={20} color={colors.heart} style={{ marginRight: 10 }} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.otaCheckBtnText}>Calibrar sensor de pulso</Text>
-                  <Text style={styles.settingsHint}>Onda del pulso en vivo y ajuste del sensor</Text>
-                </View>
-              </View>
-              <MaterialCommunityIcons name="chevron-right" size={20} color="#9CA3AF" />
-            </TouchableOpacity>
-
-            {/* Reiniciar la pulsera (por si queda trabada) */}
-            <TouchableOpacity
-              style={[styles.settingsProfileBtn, { marginBottom: 10 }]}
-              onPress={() => {
-                if (!connected) {
-                  Alert.alert(
-                    'Pulsera desconectada',
-                    'Para reiniciarla sin el celular, mantené apretados los dos botones de la pulsera durante 5 segundos hasta que vibre.'
-                  );
-                  return;
-                }
-                Alert.alert(
-                  'Reiniciar pulsera',
-                  'La pulsera se va a apagar y prender. Va a estar desconectada unos segundos y después se vuelve a conectar sola.',
-                  [
-                    { text: 'Cancelar', style: 'cancel' },
-                    {
-                      text: 'Reiniciar',
-                      style: 'destructive',
-                      onPress: () => {
-                        setShowSettingsModal(false);
-                        escribirEnPulsera('R');
-                      },
-                    },
-                  ]
-                );
-              }}
-              activeOpacity={0.8}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-                <MaterialCommunityIcons name="restart" size={20} color="#F59E0B" style={{ marginRight: 10 }} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.otaCheckBtnText}>Reiniciar pulsera</Text>
-                  <Text style={styles.settingsHint}>Si se traba o no mide bien</Text>
-                </View>
-              </View>
-              <MaterialCommunityIcons name="chevron-right" size={20} color="#9CA3AF" />
-            </TouchableOpacity>
-
-            {/* Botón para ir a Editar Perfil / Ficha Médica */}
-            <TouchableOpacity
-              style={styles.settingsProfileBtn}
-              onPress={() => {
-                setShowSettingsModal(false);
-                navigation.navigate('Profile');
-              }}
-              activeOpacity={0.8}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <MaterialCommunityIcons name="account-edit-outline" size={20} color="#FFFFFF" style={{ marginRight: 10 }} />
-                <Text style={styles.otaCheckBtnText}>Mi Perfil y Ficha Médica</Text>
-              </View>
-              <MaterialCommunityIcons name="chevron-right" size={20} color="#9CA3AF" />
-            </TouchableOpacity>
-          </Animatable.View>
-        </View>
-      </Modal>
+        vista={vistaAjustes}
+        onCambiarVista={setVistaAjustes}
+        onCerrar={() => setShowSettingsModal(false)}
+        conectada={connected}
+        version={firmwareVersion}
+        actualizando={otaStatus === 'checking' || otaStatus === 'downloading' || otaStatus === 'transferring'}
+        onPerfil={() => abrirDesdeAjustes('Profile')}
+        onPantallaCompleta={configurarPantallaCompleta}
+        onSegundoPlano={configurarSegundoPlano}
+        onBuscarActualizacion={checkFirmwareUpdate}
+        onCalibrarCaidas={() => abrirDesdeAjustes('CalibracionCaidas')}
+        onCalibrarPulso={() => abrirDesdeAjustes('CalibracionPulso')}
+        onReiniciar={confirmarReinicio}
+      />
 
       {/* Modal Animado de Actualización OTA */}
       <Modal statusBarTranslucent={true} navigationBarTranslucent={true}
@@ -1900,7 +1781,6 @@ const styles = StyleSheet.create({
   fullscreenIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: `${colors.danger}1F`, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   fullscreenTitle: { color: colors.text, fontSize: 14, fontWeight: '800' },
   fullscreenText: { color: colors.textMuted, fontSize: 12, fontWeight: '500', lineHeight: 17, marginTop: 2 },
-  settingsHint: { color: colors.textMuted, fontSize: 11.5, fontWeight: '500', marginTop: 2 },
   familyInfoCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: 18, padding: 14, marginTop: 14, borderWidth: 1, borderColor: colors.border },
   familyInfoText: { color: colors.textMuted, fontSize: 12.5, fontWeight: '500', flex: 1, lineHeight: 18 },
 
@@ -1921,17 +1801,7 @@ const styles = StyleSheet.create({
   alertTitle: { color: '#FFFFFF', fontSize: 17, fontWeight: '800', letterSpacing: 0.4 },
   alertDesc: { color: 'rgba(255,255,255,0.88)', fontSize: 13, fontWeight: '500', marginTop: 2 },
 
-  // Sección OTA en Ajustes
-  otaSectionCard: { backgroundColor: colors.bg, borderRadius: 18, padding: 16, marginTop: 4 },
-  otaVersionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  otaVersionBadge: { flexDirection: 'row', alignItems: 'center' },
-  otaVersionText: { color: '#9CA3AF', fontSize: 13, fontWeight: '600' },
-  otaVersionHighlight: { color: '#FFFFFF', fontWeight: '800' },
-  otaCheckBtn: { backgroundColor: colors.surfaceRaised, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  otaCheckBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
-  settingsProfileBtn: { backgroundColor: colors.bg, borderRadius: 16, paddingVertical: 15, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-
-  // Modal OTA & Ajustes
+  // Modal OTA
   otaModalOverlay: { flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.78)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24 },
   otaModalCard: { width: '100%', backgroundColor: colors.surface, borderRadius: 24, padding: 22 },
   otaModalHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 18 },
