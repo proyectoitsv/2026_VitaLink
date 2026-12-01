@@ -23,17 +23,23 @@
 #define INT_CAIDA_LIBRE       0x80
 #define INT_DATO_LISTO        0x01
 
-// Pin INT del MPU6050 (avisa cada muestra nueva, 50 por segundo)
+// Pin INT del MPU6050 (avisa la caida libre o, mientras se mide, cada muestra nueva)
 #define PIN_INT_MPU           D0
 
 // Confirmacion de caida: despues del impacto la persona tiene que quedar quieta
 #define TIEMPO_REBOTE_MS          500     // Se ignoran los primeros 500 ms despues del impacto
 
 // Vigilancia por hardware: el MPU detecta solo la caida libre y despierta al ESP32 por INT
-#define FF_EJE_MAX_G          0.50f   // Por eje: en reposo cada eje puede quedar en ~0,58 g
+#define FF_EJE_MAX_G          0.50f   // Por eje: en reposo siempre hay un eje con 0,58 g o mas
 #define FF_DUR_MS             20      // La caida libre tiene que durar al menos esto
 #define VENTANA_MUESTREO_MS   3500    // Despues de despertar, muestrear a 50 Hz este tiempo
 #define ESPERA_VIGILANCIA_MS  1000    // En vigilancia la tarea duerme hasta la interrupcion
+#define INT_RECIENTE_MS       500     // Solo se pasa a vigilar si el pin INT aviso hace menos que esto
+
+// Cada cuanto se revisa que el MPU siga despierto y con su configuracion. Si se reinicia
+// (por ejemplo, por una caida de tension) vuelve dormido, con otro rango y sin la interrupcion:
+// sin esta revision se quedaria esperando para siempre un aviso que no va a llegar.
+#define REVISION_MPU_MS           900     // un poco menos que ESPERA_VIGILANCIA_MS, para revisarlo en cada despertar
 
 // Valores de fabrica de los parametros (se pueden cambiar desde la app)
 static const ConfigCaidas CONFIG_FABRICA = {
@@ -96,8 +102,11 @@ static bool interrupcion_mpu_activa = false;
 // Vigilancia por caida libre
 static bool soporta_caida_libre = false;     // solo el MPU6050 original (WHO_AM_I = 0x68)
 static bool en_vigilancia = false;
-static volatile bool pedir_muestreo = false;
+static uint8_t umbral_ff = 0;                // lo que se escribio en REG_FF_THR, para comprobarlo
 static unsigned long muestreo_desde = 0;
+static unsigned long ultima_revision_mpu = 0;
+static volatile bool aviso_mpu = false;             // INT aviso. Leer cualquier registro borra el aviso del MPU, pero no este
+static volatile unsigned long aviso_mpu_en = 0;     // y en que momento
 
 static bool estado_alarma = false;
 
@@ -139,38 +148,73 @@ static bool configurarHardwareMPU(uint8_t addr) {
   // Acelerometro activo y giroscopio apagado para ahorrar bateria
   if (!escribirRegistroMPU(addr, REG_PWR_MGMT_2, 0x07)) return false;
   // Filtro pasa-bajos en 44Hz (0x03) para conservar picos de impacto
-  escribirRegistroMPU(addr, REG_CONFIG, 0x03);
+  if (!escribirRegistroMPU(addr, REG_CONFIG, 0x03)) return false;
   // Rango del acelerometro en +-8G (0x10 -> 4096 LSB/g): los golpes fuertes no se saturan
-  escribirRegistroMPU(addr, REG_ACCEL_CONFIG, 0x10);
+  if (!escribirRegistroMPU(addr, REG_ACCEL_CONFIG, 0x10)) return false;
   // 50 muestras por segundo: 1 kHz / (1 + 19)
-  escribirRegistroMPU(addr, REG_SMPLRT_DIV, 19);
+  if (!escribirRegistroMPU(addr, REG_SMPLRT_DIV, 19)) return false;
   // INT activo en alto, push-pull, se mantiene hasta leer cualquier registro (0x30)
   escribirRegistroMPU(addr, REG_INT_PIN_CFG, 0x30);
-  // Interrupcion de "dato listo"
+  // Interrupcion de "dato listo" (si falla, igual se lee cada 25 ms)
   escribirRegistroMPU(addr, REG_INT_ENABLE, INT_DATO_LISTO);
   en_vigilancia = false;
   muestreo_desde = millis();
+  ultima_revision_mpu = muestreo_desde;
   return true;
 }
 
-// Deja al MPU vigilando solo: avisa por INT unicamente cuando detecta caida libre
-static void armarVigilancia() {
+// Comprueba que la interrupcion de caida libre siga programada. Devuelve false si el MPU no responde.
+static bool revisarInterrupcionMPU(bool &ok) {
+  uint8_t avisos = 0, umbral = 0, duracion = 0;
+  if (!leerRegistroMPU(mpu_addr, REG_INT_ENABLE, avisos)) return false;
+  if (!leerRegistroMPU(mpu_addr, REG_FF_THR, umbral)) return false;
+  if (!leerRegistroMPU(mpu_addr, REG_FF_DUR, duracion)) return false;
+  ok = avisos == INT_CAIDA_LIBRE && umbral == umbral_ff && duracion == FF_DUR_MS;
+  return true;
+}
+
+// Comprueba que el MPU siga despierto, con el acelerometro encendido, en el rango de +-8G
+// y, si esta vigilando solo, con la interrupcion programada. Devuelve false si no responde.
+static bool revisarConfigMPU(bool &configOk) {
+  uint8_t energia = 0, ejes = 0, rango = 0;
+  if (!leerRegistroMPU(mpu_addr, REG_PWR_MGMT_1, energia)) return false;
+  if (!leerRegistroMPU(mpu_addr, REG_PWR_MGMT_2, ejes)) return false;
+  if (!leerRegistroMPU(mpu_addr, REG_ACCEL_CONFIG, rango)) return false;
+  configOk = !(energia & 0x40) && !(ejes & 0x38) && (rango & 0x18) == 0x10;
+  if (configOk && en_vigilancia) return revisarInterrupcionMPU(configOk);
+  return true;
+}
+
+// Deja al MPU vigilando solo: avisa por INT unicamente cuando detecta caida libre.
+// Devuelve false si no quedo bien programado: en ese caso hay que seguir midiendo.
+static bool armarVigilancia() {
   float umbralEje = cfg.caidaLibreG < FF_EJE_MAX_G ? cfg.caidaLibreG : FF_EJE_MAX_G;
   int cuentas = (int)(umbralEje * 500.0f);   // 2 mg por unidad
   if (cuentas < 1) cuentas = 1;
   if (cuentas > 255) cuentas = 255;
-  escribirRegistroMPU(mpu_addr, REG_FF_THR, (uint8_t)cuentas);
-  escribirRegistroMPU(mpu_addr, REG_FF_DUR, FF_DUR_MS);
-  escribirRegistroMPU(mpu_addr, REG_INT_ENABLE, INT_CAIDA_LIBRE);
-  uint8_t pendiente;
-  leerRegistroMPU(mpu_addr, REG_INT_STATUS, pendiente);   // limpia un aviso viejo
+  umbral_ff = (uint8_t)cuentas;
+
+  // Primero se apagan los avisos y se limpia lo viejo: desde que se programa la caida libre,
+  // cualquier aviso es nuevo y no se puede perder
+  uint8_t pendiente = 0;
+  if (!escribirRegistroMPU(mpu_addr, REG_INT_ENABLE, 0x00)) return false;
+  if (!escribirRegistroMPU(mpu_addr, REG_FF_THR, umbral_ff)) return false;
+  if (!escribirRegistroMPU(mpu_addr, REG_FF_DUR, FF_DUR_MS)) return false;
+  if (!leerRegistroMPU(mpu_addr, REG_INT_STATUS, pendiente)) return false;
   if (sem_muestra_mpu) xSemaphoreTake(sem_muestra_mpu, 0);
+  aviso_mpu = false;
+  if (!escribirRegistroMPU(mpu_addr, REG_INT_ENABLE, INT_CAIDA_LIBRE)) return false;
+
+  bool ok = false;
+  if (!revisarInterrupcionMPU(ok) || !ok) return false;
   en_vigilancia = true;
   nivel_movimiento = 0.0f;
+  return true;
 }
 
-// Vuelve a leer el acelerometro a 50 Hz
+// Vuelve a leer el acelerometro a 50 Hz (si falla la interrupcion, igual se lee cada 25 ms)
 static void activarMuestreo(unsigned long ahora) {
+  escribirRegistroMPU(mpu_addr, REG_INT_PIN_CFG, 0x30);
   escribirRegistroMPU(mpu_addr, REG_INT_ENABLE, INT_DATO_LISTO);
   en_vigilancia = false;
   muestreo_desde = ahora;
@@ -183,6 +227,8 @@ uint32_t esperaSugeridaMPU() {
 
 static void IRAM_ATTR isrMuestraMPU() {
   BaseType_t despertar = pdFALSE;
+  aviso_mpu_en = millis();
+  aviso_mpu = true;
   if (sem_muestra_mpu) xSemaphoreGiveFromISR(sem_muestra_mpu, &despertar);
   if (despertar) portYIELD_FROM_ISR();
 }
@@ -239,13 +285,15 @@ void dormirDetector() {
     confirmando_caida = false;
     nivel_movimiento = 0.0f;
     posible_impacto_previo = false;
+    en_vigilancia = false;
     detector_dormido = true;
   }
 }
 
 void despertarDetector() {
   if (mpu_iniciado && detector_dormido) {
-    configurarHardwareMPU(mpu_addr);
+    // Si no se pudo configurar, detectarCaidas() lo vuelve a intentar
+    if (!configurarHardwareMPU(mpu_addr)) mpu_iniciado = false;
     posible_caida_libre = false;
     posible_impacto_previo = false;
     primera_muestra = true;
@@ -314,13 +362,13 @@ void restaurarConfigCaidas() {
 }
 
 void activarModoCalibracion(bool activo) {
+  bool estabaActivo = modo_calibracion;
   modo_calibracion = activo;
-  if (activo) pedir_muestreo = true;
   inicio_calibracion = millis();
   calib_cantidad = 0;
   calib_evento = EVENTO_NINGUNO;
-  if (activo) {
-    // Arrancar de cero para que las pruebas no hereden estados viejos
+  if (activo || estabaActivo) {
+    // Al entrar y al salir se arranca de cero: una prueba a medias no puede terminar en una alerta real
     confirmando_caida = false;
     posible_caida_libre = false;
   }
@@ -455,10 +503,8 @@ void detectarCaidas() {
     return;
   }
 
-  if (pedir_muestreo) {
-    pedir_muestreo = false;
-    if (en_vigilancia) activarMuestreo(ahora);
-  }
+  // En la calibracion se grafican todas las muestras
+  if (en_vigilancia && modo_calibracion) activarMuestreo(ahora);
 
   // El MPU vigila solo: sin caida libre no se lee ninguna muestra
   if (en_vigilancia) {
@@ -467,19 +513,40 @@ void detectarCaidas() {
       mpu_iniciado = false;
       return;
     }
-    if (!(estado & INT_CAIDA_LIBRE)) return;
-    // El MPU vio la caida libre: seguir midiendo a 50 Hz para ver si hay impacto
-    activarMuestreo(ahora);
-    posible_caida_libre = true;
-    tiempo_caida_libre = ahora - FF_DUR_MS;
-    primera_muestra = true;
-    return;
+    bool aviso = aviso_mpu;   // despues de leer el estado, para no perder un aviso que llegue justo
+    if (aviso || (estado & INT_CAIDA_LIBRE)) {
+      // El MPU vio la caida libre: seguir midiendo a 50 Hz para ver si hay impacto.
+      // Cuenta desde que aviso, aunque el bus I2C haya estado ocupado.
+      tiempo_caida_libre = (aviso ? aviso_mpu_en : ahora) - FF_DUR_MS;
+      posible_caida_libre = true;
+      primera_muestra = true;
+      activarMuestreo(ahora);
+      return;
+    }
   }
 
-  // Sin nada en curso, despues de un rato el MPU vuelve a vigilar solo
+  // Si el MPU se reinicio o se durmio, se vuelve a configurar sin esperar a que alguien entre a la calibracion
+  if (ahora - ultima_revision_mpu >= REVISION_MPU_MS) {
+    ultima_revision_mpu = ahora;
+    bool configOk = false;
+    if (!revisarConfigMPU(configOk)) {
+      mpu_iniciado = false;
+      return;
+    }
+    if (!configOk) {
+      posible_caida_libre = false;
+      if (!configurarHardwareMPU(mpu_addr)) mpu_iniciado = false;
+      return;
+    }
+  }
+  if (en_vigilancia) return;
+
+  // Sin nada en curso, despues de un rato el MPU vuelve a vigilar solo. Antes se comprueba que
+  // el pin INT funcione; si no, se sigue midiendo y se vuelve a probar mas tarde.
   if (soporta_caida_libre && interrupcion_mpu_activa && !modo_calibracion && !posible_caida_libre && !confirmando_caida &&
       ahora - muestreo_desde >= VENTANA_MUESTREO_MS) {
-    armarVigilancia();
+    bool intFunciona = millis() - aviso_mpu_en < INT_RECIENTE_MS;
+    if (!intFunciona || !armarVigilancia()) activarMuestreo(ahora);
     return;
   }
 

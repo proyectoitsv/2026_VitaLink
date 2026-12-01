@@ -153,8 +153,9 @@ Algoritmo en 3 pasos con parámetros **configurables desde la app** y guardados 
 | **2. Impacto** | Más de **7,7 g**, entre **400 y 750 ms** después de empezar la caída libre (más rápido es un gesto del brazo) |
 | **3. Confirmación** | Se ignoran 500 ms de rebotes y la persona tiene que quedar **quieta el 95 %** del tiempo hasta completar **2 s** desde el impacto |
 
-- **El MPU vigila solo:** en reposo el ESP32 no lee el acelerómetro. El MPU6050 queda programado con su detección de **caída libre por hardware** y, cuando la gravedad baja del umbral, levanta el pin **INT (`D0`)**. Recién ahí el ESP32 mide a 50 Hz y confirma los pasos 2 y 3. Si en 3,5 s no hubo caída, el MPU vuelve a vigilar solo.
-- Si el chip no es un MPU6050 original (por ejemplo, un MPU6500 que no tiene caída libre), la pulsera mide de forma continua como antes.
+- **El MPU vigila solo:** en reposo el ESP32 no lee la aceleración. El MPU6050 queda programado con su detección de **caída libre por hardware** (los tres ejes por debajo de 0,5 g durante 20 ms) y levanta el pin **INT (`D0`)**. Recién ahí el ESP32 mide a 50 Hz y confirma los pasos 2 y 3. Si en 3,5 s no hubo caída, el MPU vuelve a vigilar solo.
+- **Recuperación automática:** cada segundo se revisa que el MPU6050 siga despierto, en el rango de ±8 g y con la interrupción programada. Si se reinició (por ejemplo, por una caída de tensión), se vuelve a configurar solo. Si el pin INT no funciona, se mide de forma continua.
+- Si el chip no es un MPU6050 original (por ejemplo, un MPU6500 que no tiene caída libre), la pulsera mide de forma continua.
 - **Solo se detectan caídas** con el celular conectado y la pulsera puesta, para evitar falsas alarmas si se cae de la mesa.
 - Si el sensor de pulso no responde, se detecta igual.
 - **Modo calibración:** la app muestra la aceleración en vivo y los eventos de cada prueba, sin disparar alertas reales.
@@ -203,7 +204,7 @@ El motor está en `D6`, que en la XIAO es el pin TX del puerto serie (GPIO43). P
 - **Procesador:** CPU a **80 MHz** (240 MHz solo durante la actualización OTA).
 - **Radio:** potencia BLE de **+6 dBm**. En reposo pide un intervalo de conexión de **400–500 ms**; con una alerta, una calibración o recién conectada vuelve a **50–100 ms**.
 - **Sin celular:** anuncio rápido el primer minuto y después lento.
-- **Sensores:** giroscopio apagado de forma permanente. El acelerómetro vigila la caída libre por su cuenta, así el ESP32 no lo lee en reposo, y el sensor de pulso duerme cuando no se usa.
+- **Sensores:** giroscopio apagado de forma permanente. El acelerómetro vigila la caída libre por su cuenta y el ESP32 solo revisa su estado una vez por segundo. Si no hay un celular conectado o la pulsera no está puesta, duerme. El sensor de pulso duerme cuando no se usa.
 - **Sueño profundo:** después de **5 min sin celular** la pulsera duerme. Se despierta cada 45 s para anunciarse, o al instante con un toque en **S.O.S.**
 
 ### Bluetooth (servicio `4fafc201-…`)
