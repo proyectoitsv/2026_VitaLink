@@ -188,8 +188,14 @@ El motor está en `D6`, que en la XIAO es el pin TX del puerto serie (GPIO43). P
 
 ### Batería y carga
 
-- La batería se lee **cada 1 s** y se envía a la app cada 5 s como `porcentaje;cargando`.
-- **Detección de carga solo con la tensión de la batería:** un salto sostenido de más de 40 mV, o una subida lenta y constante durante 2 minutos, indica que está cargando. Una caída de la tensión indica que se desenchufó.
+- El porcentaje se calcula **cada 1 s** y se envía a la app cada 5 s como `porcentaje;cargando`, o al instante si cambia el estado de carga. La tensión se revisa **cada 200 ms** para notar enseguida cuando se pone o se saca el cargador.
+- **Porcentaje:** sale de una curva típica de LiPo de 21 puntos, con un promedio de unos 30 s y sin las lecturas tomadas mientras vibra el motor. Cargando solo sube y en uso solo baja, siempre de a poco; si queda muy por debajo durante 5 minutos, se corrige solo.
+- **Al poner el cargador**, la tensión sube aunque la batería todavía no se haya cargado. Por eso el porcentaje se congela 1 minuto, se mide esa diferencia y se descuenta mientras carga. El último 10 % sube más despacio, porque al final la tensión queda fija.
+- **Carga completa:** se detecta cuando la tensión queda quieta durante 30 minutos cerca del máximo, aunque la pulsera mida un poco menos de 4,2 V. La tensión más alta de esa carga se guarda y corrige solo la parte alta de la medición, para que el porcentaje no baje de golpe al sacar el cargador.
+- El porcentaje se conserva durante el sueño profundo y también se guarda en la memoria permanente.
+- **Detección de carga con la tensión de la batería:** un salto sostenido, o una subida pareja durante un rato, indica que está cargando. Si la tensión cae de golpe, o baja desde su máximo, se desenchufó. Si enseguida vuelve al nivel anterior, sigue cargando. Las lecturas tomadas mientras vibra el motor no se usan.
+- **Los pads táctiles ayudan:** cuando notan que se apoyó o se sacó el cargador, alcanza con un cambio de tensión más chico. Solos no alcanzan para indicar que está cargando.
+- El estado de carga se **conserva durante el sueño profundo**.
 - La app muestra un indicador de **"Cargando"** en la batería, y el aviso de batería baja no aparece mientras carga.
 
 ### Ahorro de energía

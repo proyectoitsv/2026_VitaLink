@@ -22,23 +22,29 @@
 // Inicializa pines, variables y configuración del módulo.
 void inicializarModulo();
 
-// Lee el ADC con calibración de fábrica eFuse, sobremuestreo y filtro EMA.
+// Lee la tensión instantánea: calibración de fábrica eFuse, sobremuestreo y descarte de picos.
 void leerVoltajeBateria();
 
-// Convierte el voltaje real a porcentaje usando la curva LiPo.
-void voltajeAPorcentaje();
+// Convierten entre tensión y porcentaje con la curva LiPo (interpolando entre puntos).
+float tensionAPorcentaje(float v);
+float porcentajeATension(float porcentaje);
 
-// Realiza el mapeo entre voltaje y porcentaje con sus respectivos valores máximos y mínimos.
-void conversion(float tenMax, float tenMin, int porMax, int porMin);
-
-// Recibe el porcentaje con decimales y lo redondea al múltiplo de 5 más cercano con histéresis.
-void redondeoPorcentaje();
-
-// Función que llama a las funciones necesarias para obtener el porcentaje de batería.
+// Lee la batería y devuelve el porcentaje a mostrar (de a 5%). Llamar cada 1 s.
 int llamarParaPorcentaje();
 
 // Actualiza el estado de carga a partir de como cambia la tension de la bateria.
 void actualizarEstadoCarga();
+
+// Busca el salto de tension al poner o sacar el cargador. Llamar cada 200 ms.
+void revisarCargador();
+
+// Avisa que el motor se prendio o se apago: mientras vibra, la tension baja y no sirve para detectar la carga.
+void avisarMotor(bool encendido);
+
+// Pistas de los pads tactiles: se apoyo o se saco el cargador. Solas no alcanzan, solo bajan los umbrales.
+void avisarPadTocado();          // recien se toco un pad: puede ser un dedo o el cargador
+void avisarCargadorApoyado();
+void avisarCargadorSacado();
 
 // Retorna true si la bateria se esta cargando (llamar despues de llamarParaPorcentaje).
 bool estaCargando();

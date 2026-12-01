@@ -71,7 +71,7 @@
 #define TACTIL_GUARDAR_CADA_MS    (10UL * 60UL * 1000UL)  // Como mucho cada 10 min (cuida la flash)
 #define TACTIL_CAMBIO_MIN         0.05f                  // Solo se guarda si cambio mas de 5%
 
-const char* VERSION_FIRMWARE = "1.0.49";
+const char* VERSION_FIRMWARE = "1.0.54";
 const bool SENSAR_BATERIA = true;       // Cambiar a false para deshabilitar el sensado de bateria
 
 SemaphoreHandle_t i2cMutex;
@@ -111,6 +111,8 @@ static void entrarEnSuenoProfundo() {
 void TaskBLE(void *pvParameters) {
     unsigned long ultimoEnvioBateria = 0;
     unsigned long ultimaLecturaBateria = 0;
+    unsigned long ultimaRevisionCargador = 0;
+    int bateria = 0;
     // Si se desperto de un sueño profundo, solo se queda despierta un rato corto
     esp_sleep_wakeup_cause_t causa = esp_sleep_get_wakeup_cause();
     unsigned long esperaParaDormir = ESPERA_PARA_DORMIR_MS;
@@ -133,11 +135,15 @@ void TaskBLE(void *pvParameters) {
             entrarEnSuenoProfundo();
         }
 
-        // La bateria se lee cada 1 s (con o sin celular) para notar rapido el cargador
-        if (SENSAR_BATERIA && !estaActualizandoOTA() && (millis() - ultimaLecturaBateria >= 1000)) {
-            ultimaLecturaBateria = millis();
+        // Con o sin celular: el cargador se busca cada unos 200 ms (con la pausa de la tarea y la lectura) y el porcentaje se calcula cada 1 s
+        if (SENSAR_BATERIA && !estaActualizandoOTA() && (millis() - ultimaRevisionCargador >= 150)) {
+            ultimaRevisionCargador = millis();
             bool cargabaAntes = estaCargando();
-            int bateria = llamarParaPorcentaje();
+            if (ultimaLecturaBateria == 0 || millis() - ultimaLecturaBateria >= 1000) {
+                ultimaLecturaBateria = millis();
+                bateria = llamarParaPorcentaje();
+            }
+            revisarCargador();
             bool cambioCarga = estaCargando() != cargabaAntes;
             // Se puso a cargar: vibracion propia para que la persona sepa que esta cargando
             if (cambioCarga && estaCargando()) patronMotor = MOTOR_CARGA;
@@ -149,7 +155,7 @@ void TaskBLE(void *pvParameters) {
         }
         if (!dispositivoConectado) ultimoEnvioBateria = 0;
 
-        vTaskDelay(pdMS_TO_TICKS(100));
+        vTaskDelay(pdMS_TO_TICKS(50));
     }
 }
 
@@ -318,17 +324,21 @@ void TaskMPU6050(void *pvParameters) {
 }
 
 static void pulsoMotor(int encendidoMs, int apagadoMs) {
+    avisarMotor(true);
     digitalWrite(PIN_MOTOR, HIGH);
     vTaskDelay(pdMS_TO_TICKS(encendidoMs));
     digitalWrite(PIN_MOTOR, LOW);
+    avisarMotor(false);
     vTaskDelay(pdMS_TO_TICKS(apagadoMs));
 }
 
 // Pulso de la alarma: se corta antes si llega otro patron
 static void pulsoAlarma(int encendidoMs, int apagadoMs) {
+    avisarMotor(true);
     digitalWrite(PIN_MOTOR, HIGH);
     vTaskDelay(pdMS_TO_TICKS(encendidoMs));
     digitalWrite(PIN_MOTOR, LOW);
+    avisarMotor(false);
     for (int t = 0; t < apagadoMs; t += 50) {
         if (patronMotor != MOTOR_NINGUNO || !alarmaVibrando() || estaActualizandoOTA()) return;
         vTaskDelay(pdMS_TO_TICKS(50));
@@ -395,6 +405,7 @@ static bool leerPad(PadTactil &pad, unsigned long &sinTocarDesde, unsigned long 
     float v = (float)touchRead(pad.pin);
     // Se saco el cargador: la lectura cae muy por debajo de la base y la base baja de golpe
     if (pad.base > 0 && v < pad.base * CAIDA_BASE_REL) {
+        avisarCargadorSacado();
         pad.base = v;
         pad.tocado = false;
         pad.muestrasArriba = 0;
@@ -424,6 +435,7 @@ static bool leerPad(PadTactil &pad, unsigned long &sinTocarDesde, unsigned long 
         pad.muestrasArriba = rel > UMBRAL_TACTIL_TOQUE ? pad.muestrasArriba + 1 : 0;
         if (pad.muestrasArriba >= MUESTRAS_TOQUE_MIN) {
             pad.tocado = true;
+            avisarPadTocado();
             pad.tocadoDesde = ahora;
             pad.muestrasArriba = 0;
         }
@@ -437,6 +449,7 @@ static bool leerPad(PadTactil &pad, unsigned long &sinTocarDesde, unsigned long 
 
 // Toma la lectura actual como nueva base (cargador recien apoyado). No toca baseLibre.
 static void rebasearPad(PadTactil &pad) {
+    avisarCargadorApoyado();
     float suma = 0;
     for (int i = 0; i < 5; i++) {
         suma += touchRead(pad.pin);
@@ -523,6 +536,7 @@ void TaskTactil(void *pvParameters) {
         // Se saco el cargador: las bases volvieron a la normalidad
         if (enCargador && sos.base < sos.baseLibre * 1.05f && cancelar.base < cancelar.baseLibre * 1.05f) {
             enCargador = false;
+            avisarCargadorSacado();
         }
 
         if (!estaActualizandoOTA()) {
