@@ -50,7 +50,7 @@ Usar el celular como puente permite que la pulsera sea **chica (30 × 40 mm), ec
 
 | | |
 |---|---|
-| **1.200.000** | adultos mayores de 65 años viven solos en Argentina *(Censo INDEC)* |
+| **1.200.000** | adultos mayores de 65 años viven solos en Argentina *(Censo 2022, INDEC)* |
 | **33 %** | declara sentir una soledad profunda *(Cruz Roja Argentina)* |
 | **6.ª causa** | de muerte después de los 75 años son las caídas |
 | **90 %** | de las fracturas en adultos mayores viene de una caída previa |
@@ -316,9 +316,9 @@ En [`Presentaciones/`](Presentaciones) hay tres presentaciones hechas como pági
 
 | Presentación | Para qué |
 |---|---|
-| **Exposición técnica** | La exposición completa: problema, hardware, firmware, app, ventajas y limitaciones |
-| **Exhibición** | Corre sola en loop, pensada para dejarla en una pantalla durante la muestra |
-| **Público general** | Más corta y orientada al producto, para gente sin conocimientos técnicos |
+| **Presentación técnica** | La presentación completa: problema, hardware, firmware, app, ventajas y limitaciones |
+| **Presentación general** | La historia de Marta y cómo VitaLink la acompaña, para todo el público |
+| **Presentación automática** | Corre sola en loop y sin sonido, pensada para dejarla en una pantalla durante la muestra |
 
 Para verlas hay que abrir el archivo **`index.html`** de cada carpeta en un navegador. Los detalles y los controles están en el [README de Presentaciones](Presentaciones/README.md).
 

@@ -234,7 +234,7 @@
   // Corta el armado si se pasa de diapositiva antes de que termine
   function cancelarArmado() {
     if (intro < 0) return;
-    intro = -1; golpe = 0; expoObj = 1;
+    intro = -1; golpe = 0; expoObj = renderer.toneMappingExposure = 1;
     luzBarrido.intensity = 0;
     correa.userData.banda.geometry.setDrawRange(0, Infinity);
     correa.userData.hebilla.visible = true;
@@ -269,19 +269,36 @@
       banda.geometry.setDrawRange(0, Infinity); correa.userData.hebilla.visible = true;
     }
   }
+  // La pulsera puesta en un brazo. La muñeca no se ve, pero tapa la parte de la correa que pasa por abajo.
+  // f: cuánto se cerró la correa (0‥1); -1 es sin brazo · q: cuánto falta para llegar a la muñeca (0 lejos, 1 puesta)
+  var puesta = -1, vaiven = 1, muneca = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 60, 48), new THREE.MeshBasicMaterial({ colorWrite: false }));
+  muneca.scale.set(28.8, 1, 26); muneca.position.z = -38.5; muneca.renderOrder = -1; muneca.visible = false;
+  modelo.add(muneca);
+  function encaje(f, q) {
+    if (f < 0 && puesta < 0) return;
+    puesta = f;
+    if (f < 0) q = 0;
+    vaiven = 1 - q; muneca.visible = q > 0.8;
+    correa.scale.x = 1 - 0.28 * q;   // ajustada a la muñeca
+    var banda = correa.userData.banda.geometry;
+    if (f < 0 || f >= 1) banda.setDrawRange(0, Infinity); else banda.setDrawRange(0, Math.floor(banda.index.count * f / 3) * 3);
+    correa.userData.hebilla.visible = f < 0 || f > 0.9;
+  }
   function vibrar() { vib = 1; }
   function fijar(p) { for (var k in p) { cur[k] = p[k]; obj[k] = p[k]; } }
   function exposicion(v) { expoObj = v; }
   function arrastrar(dx, dy) { usuario.y += dx * 0.01; usuario.x += dy * 0.01; }
   function resetUsuario() { usuario.x = 0; usuario.y = 0; }
-  window.addEventListener('mousemove', function (e) { mouse.x = e.clientX / innerWidth - 0.5; mouse.y = e.clientY / innerHeight - 0.5; });
+  // en esta presentación la pulsera no sigue al mouse
 
   var reloj = new THREE.Clock(), tiempo = 0;
   function setColorTema(hex) { var c = new THREE.Color(hex); rim.color.copy(c); rim2.color.copy(c); }
 
   function frame() {
     requestAnimationFrame(frame);
-    var dt = Math.min(0.1, reloj.getDelta()); tiempo += dt;
+    var dt = Math.min(0.1, reloj.getDelta());
+    if (!window.Pulsera3D.activa) return;   // durante la historia no se dibuja
+    tiempo += dt;
     var k = 1 - Math.exp(-dt * 2.6), kr = 1 - Math.exp(-dt * 2.2);
     ['x', 'y', 's', 'o', 'correa', 'cargador'].forEach(function (c) { cur[c] += (obj[c] - cur[c]) * k; });
     ['rx', 'ry', 'rz'].forEach(function (c) { cur[c] += (obj[c] - cur[c]) * kr; });
@@ -294,8 +311,8 @@
     aplicarIntro();
 
     var D = Math.PI / 180;
-    raiz.position.set(cur.x * PX + sac * 0.6, -cur.y * PX + Math.sin(tiempo * 1.3) * 2.2, 0);
-    raiz.rotation.set((cur.rx - mouse.y * 10) * D + usuario.x, (cur.ry + giroAcum + mouse.x * 14) * D + usuario.y + Math.sin(tiempo * 0.5) * 0.05, cur.rz * D + sac * 0.01);
+    raiz.position.set(cur.x * PX + sac * 0.6, -cur.y * PX + Math.sin(tiempo * 1.3) * 2.2 * vaiven, 0);
+    raiz.rotation.set((cur.rx - mouse.y * 10) * D + usuario.x, (cur.ry + giroAcum + mouse.x * 14) * D + usuario.y + Math.sin(tiempo * 0.5) * 0.05 * vaiven, cur.rz * D + sac * 0.01);
     raiz.scale.setScalar(Math.max(0.001, cur.s) * 1.7 * (1 + golpe));
     todos.forEach(function (m) { m.transparent = m.opacity < 0.995; });
 
@@ -328,6 +345,20 @@
     renderer.render(scene, camera);
   }
 
+  // Dibuja todo una vez, sin que se vea, para que la primera aparición no se trabe
+  function preparar() {
+    var ocultos = [];
+    scene.traverse(function (o) { if (!o.visible) { ocultos.push(o); o.visible = true; } });
+    // con y sin transparencia: para la placa de video son dos versiones distintas
+    [true, false].forEach(function (v) {
+      todos.forEach(function (m) { m.transparent = v; m.needsUpdate = true; });
+      renderer.compile(scene, camera); renderer.render(scene, camera);
+    });
+    ocultos.forEach(function (o) { o.visible = false; });
+    raiz.visible = false; renderer.render(scene, camera);
+  }
+  function destino() { return ['x', 'y', 'rx', 'ry', 'rz', 's', 'o', 'cargador'].map(function (c) { return Math.round(obj[c] * 100) / 100; }).join(); }
+
   var v3 = new THREE.Vector3();
   function aPantalla(o3, local) {
     v3.copy(local || new THREE.Vector3());
@@ -346,7 +377,10 @@
       placa: aPantalla(placa, new THREE.Vector3(20, 0, 0)),
       bateria: aPantalla(lipo, new THREE.Vector3(17, 0, 0)),
       motor: aPantalla(motor, new THREE.Vector3(0, 0, 0)),
-      base: aPantalla(piezas[0], new THREE.Vector3(25, 0, 0))
+      base: aPantalla(piezas[0], new THREE.Vector3(25, 0, 0)),
+      cara: aPantalla(piezas[1], new THREE.Vector3(-4, 15.5, 6.2)),
+      sos: aPantalla(piezas[1], new THREE.Vector3(8.5, 2, 6.7)),
+      ladoIzq: aPantalla(piezas[1], new THREE.Vector3(-22, 0, 0))
     };
   }
   function resolucion(escala) {
@@ -357,6 +391,8 @@
   }
 
   window.Pulsera3D = {
+    ahora: function () { return ['x', 'y', 'rx', 'ry', 'rz', 's', 'o', 'cargador', 'ex'].map(function (c) { return Math.round(cur[c] * 10) / 10; }).join() + ' ' + renderer.toneMappingExposure.toFixed(1) + ' ' + puesta; },
+    activa: false, encaje: encaje, preparar: preparar, destino: destino,
     pose: pose, armar: armar, cancelarArmado: cancelarArmado, fijar: fijar, brillo: brillo, exposicion: exposicion, vibrar: vibrar, arrastrar: arrastrar, resetUsuario: resetUsuario, etiquetas: etiquetas,
     centroPantalla: function () { return aPantalla(null); }, setColorTema: setColorTema, resolucion: resolucion,
     get despiece() { return cur.ex; }

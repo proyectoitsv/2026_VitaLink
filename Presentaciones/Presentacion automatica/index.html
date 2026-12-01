@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VitaLink · Presentación automática</title>
+<link rel="stylesheet" href="automatica.css">
+</head>
+<body>
+<main id="escenario">
+  <canvas id="barrio" width="1920" height="1080"></canvas>
+  <canvas id="chispas" width="1920" height="1080"></canvas>
+  <div id="velo"></div>
+
+  <!-- Tapa la calle: acá se ven las 12.000 luces, la pulsera en 3D y el celular -->
+  <div id="capa">
+    <div class="fondo"><div class="luz a"></div><div class="luz b"></div></div>
+    <div id="capaTel"><div class="tel" id="tel"><div class="pant">
+      <img data-p="panel" class="on" src="img/app/panel.jpg" alt="Cómo está Marta, en la app">
+      <img data-p="caida" src="img/app/caida.jpg" alt="Alerta de caída con la ubicación">
+      <div class="noti" id="noti"><b>● CAÍDA DETECTADA</b>Marta necesita ayuda</div>
+      <div class="reflejo"></div>
+    </div></div></div>
+    <div id="cielo"></div>
+    <div id="luces"></div>
+    <div id="sola"></div>
+    <div id="gl"></div>
+    <div id="ondas"><i></i><i></i><i></i></div>
+    <div id="destello"></div>
+  </div>
+
+  <section class="e" id="e-marta"><div class="txt"><h2 class="ap">Marta<br>vive sola.</h2></div></section>
+
+  <section class="e" id="e-numero">
+    <p class="noes ap">Y no es la única.</p>
+    <div class="total ap"><p class="mas">Más de</p><div class="num" id="cuenta"></div><p class="frase">adultos mayores de 65 años viven <span class="luz">solos</span> en Argentina.</p></div>
+    <p class="leyenda ap"><i></i>Cada luz son 100 personas<b>Censo 2022, INDEC</b></p>
+  </section>
+
+  <section class="e" id="e-cae"><div class="txt"><h2 class="ap">¿Y si<br>se cae?</h2><p class="ap" style="--d:5.4s"><span class="luz">Nadie se entera.</span></p></div></section>
+
+  <section class="e prod" id="e-pulsera"><div class="lado"><div class="marca ap" style="--d:.5s"><b>Vita</b>Link</div><p class="ap" style="--d:1.3s">La pulsera<br>detecta la caída.</p></div></section>
+
+  <section class="e prod" id="e-aviso"><div class="lado"><h2 class="serif ap">Y le avisa<br><span class="acento">a su familia.</span></h2><p class="ap" style="--d:4.2s">Con su ubicación,<br>su pulso y su oxígeno.</p></div></section>
+
+  <section class="e prod" id="e-toques"><div class="lado"><h2 class="serif ap">También puede<br><span class="acento">pedir ayuda.</span></h2><p class="ap" style="--d:.8s">Con tres toques.</p><div class="toques ap" style="--d:1s" id="toques"><span>1</span><span>2</span><span>3</span></div></div></section>
+
+  <section class="e prod" id="e-carga"><div class="lado"><h2 class="serif ap">Se carga<br><span class="acento">sin sacársela.</span></h2><p class="ap" style="--d:1s">Mientras carga, puede<br>seguir pidiendo ayuda.</p></div></section>
+
+  <section class="e" id="e-mate"><div class="txt"><h2 class="ap" style="--d:3.6s">Marta sigue<br>en su casa.</h2></div></section>
+
+  <section class="e" id="e-casa"><div class="txt"><h2 class="ap" style="--d:1.4s"><span class="luz">Más<br>acompañada.</span></h2></div></section>
+
+  <section class="e" id="e-fin" aria-label="VitaLink">
+    <p class="invita ap" style="--d:6.9s">Acercate y conocela.</p>
+    <div class="equipo ap" style="--d:7.5s"><img src="img/its_villada_claro.png" alt="ITS Villada"><p>Franco Castillo, Valentín Cerri, Francisco Salatín y Santiago Virgolini<br>7.° B Electrónica, ITS Villada, Córdoba</p></div>
+  </section>
+</main>
+<div id="telon"></div>
+
+<script src="js/three.min.js"></script>
+<script src="js/carcasa.js"></script>
+<script src="js/pulsera3d.js"></script>
+<script src="luces.js"></script>
+<script src="barrio.js"></script>
+<script src="automatica.js"></script>
+</body>
+</html>

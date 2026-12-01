@@ -1,0 +1,112 @@
+/* VitaLink · Presentación automática: textos grandes y cortos, para leer al pasar */
+@font-face{font-family:"Inter";font-weight:400;src:url(fonts/inter-400.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:500;src:url(fonts/inter-500.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:600;src:url(fonts/inter-600.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:700;src:url(fonts/inter-700.woff2) format("woff2")}
+@font-face{font-family:"DM Serif Display";src:url(fonts/dmserif-normal.woff2) format("woff2")}
+:root{--papel:#fffaf0;--ambar:#ffcb6b;--rojo:#e5484d;--verde:#3ecf5c;--glow:var(--rojo);--suave:cubic-bezier(.22,1,.36,1)}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:#050507;font-family:"Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;user-select:none;cursor:none}
+#escenario{position:fixed;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;color:var(--papel)}
+#escenario.salto,#escenario.salto *{transition:none!important}
+#telon{position:fixed;inset:0;z-index:50;background:#050507;opacity:0;pointer-events:none;transition:opacity .5s ease}
+#telon.ya{opacity:1;transition:none}
+#barrio,#chispas{position:absolute;inset:0;width:1920px;height:1080px}
+#chispas{display:none;pointer-events:none}
+#velo{position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,16,46,.94) 0,rgba(11,16,46,.86) 26%,rgba(11,16,46,0) 56%),linear-gradient(200deg,rgba(11,16,46,.8) 0,rgba(11,16,46,0) 30%);opacity:0;transition:opacity 1s}
+#velo.on{opacity:1;transition:opacity 1.5s}
+
+/* ---------- la capa que tapa la calle ---------- */
+#capa{position:absolute;inset:0;overflow:hidden;background:#050507;opacity:0;visibility:hidden;transition:opacity .9s ease,visibility 0s .9s}
+#capa.on{opacity:1;visibility:visible;transition:opacity .9s ease}
+#capa:not(.on) *{animation-play-state:paused!important}
+/* deja ver el dibujo de atrás, con la pulsera encima */
+#capa.claro{background:transparent;transition:none}
+#capa .fondo{position:absolute;inset:0;transition:opacity 1.2s}
+#capa.luces .fondo,#capa.claro .fondo{opacity:0}
+#capa .luz{position:absolute}
+#capa .luz::before,#capa .luz::after{content:"";position:absolute;inset:-320px;transition:opacity 1.2s;background:radial-gradient(closest-side,rgba(var(--c),.98) 0,rgba(var(--c),.84) 42%,rgba(var(--c),.5) 62%,rgba(var(--c),.16) 81%,rgba(var(--c),.05) 92%,rgba(var(--c),0) 100%)}
+#capa .luz::before{--c:229,72,77}
+#capa .luz::after{--c:62,207,92;opacity:0}
+.verde #capa .luz::before{opacity:0}
+.verde #capa .luz::after{opacity:1}
+.verde{--glow:var(--verde)}
+#capa .luz.a{width:1100px;height:1100px;top:-520px;right:-300px;opacity:.26;animation:flota 20s ease-in-out infinite}
+#capa .luz.b{width:900px;height:900px;bottom:-560px;left:-300px;opacity:.14;animation:flota 26s ease-in-out infinite reverse}
+@keyframes flota{50%{translate:-80px 70px}}
+#luces,#gl{position:absolute;inset:0;pointer-events:none}
+#luces{opacity:0;transition:opacity .5s}
+#capa.luces #luces{opacity:1}
+#luces canvas,#gl canvas{display:block}
+#cielo{position:absolute;inset:0;opacity:0;background:linear-gradient(180deg,#070a1c 0,#0d1436 27%,#2a2348 39%,#4a2f45 43.4%,#15132a 47%,#07070f 66%,#050507 100%)}
+#sola{position:absolute;left:0;top:0;width:0;height:0;opacity:0;visibility:hidden}
+#capa.luces #sola{visibility:visible}
+#sola::before{content:"";position:absolute;left:-520px;top:-520px;width:1040px;height:1040px;border-radius:50%;
+  background:radial-gradient(circle closest-side,rgba(255,250,235,1) 0,rgba(255,240,200,.95) .6%,rgba(255,205,120,.66) 1.4%,rgba(255,190,96,.5) 2.6%,rgba(255,190,96,.34) 7%,rgba(255,190,96,.2) 14%,rgba(255,186,92,.1) 25%,rgba(255,180,90,.05) 36%,rgba(255,176,90,.032) 48%,rgba(255,176,90,0) 100%)}
+#ondas{position:absolute;width:0;height:0}
+#ondas i{position:absolute;left:-110px;top:-110px;width:220px;height:220px;border-radius:50%;border:4px solid var(--glow);opacity:0}
+#ondas.va i{animation:onda 1.3s ease-out 2}
+#ondas.va i:nth-child(2){animation-delay:.22s}#ondas.va i:nth-child(3){animation-delay:.44s}
+@keyframes onda{0%{transform:scale(.35);opacity:.95}100%{transform:scale(2.5);opacity:0}}
+#destello{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(255,255,255,.9),transparent 65%);opacity:0}
+#destello.va{animation:destello .8s ease-out}
+@keyframes destello{15%{opacity:.26}100%{opacity:0}}
+
+/* ---------- el celular ---------- */
+#capaTel{position:absolute;inset:0;perspective:2200px}
+.tel{position:absolute;left:0;top:0;width:410px;height:884px;padding:15px;border-radius:66px;background:#0a0a0d;opacity:.002;transition:transform 1.4s var(--suave),opacity .7s;
+  box-shadow:inset 0 0 0 2px #3a3b42,0 0 0 2px #17171b,0 50px 120px rgba(0,0,0,.7),0 0 140px -20px var(--glow)}
+.tel.sacude{animation:sacude .6s}
+@keyframes sacude{20%{translate:-12px 0;rotate:-2deg}40%{translate:12px 0;rotate:2deg}60%{translate:-7px 0}80%{translate:5px 0}}
+.pant{position:relative;width:100%;height:100%;border-radius:52px;overflow:hidden;background:#0b0c10}
+.pant img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;transition:opacity .6s}
+.pant img.on{opacity:1}
+.reflejo{position:absolute;inset:0;background:linear-gradient(118deg,rgba(255,255,255,.13),rgba(255,255,255,0) 32%)}
+.noti{position:absolute;z-index:2;top:58px;left:14px;right:14px;padding:20px 22px;border-radius:26px;background:rgba(36,10,12,.97);border:1px solid var(--rojo);box-shadow:0 14px 40px rgba(229,72,77,.5);
+  font-size:22px;line-height:1.35;transform:translateY(-240%);transition:transform .7s cubic-bezier(.2,1.4,.4,1)}
+.noti b{display:block;color:#ff9a9d;font-size:21px;letter-spacing:.03em}
+.noti.on{transform:none}
+
+/* ---------- textos ---------- */
+.e{position:absolute;inset:0;visibility:hidden}
+.e.on,.e.sale{visibility:visible}
+.e .ap{opacity:0;transform:translateY(34px);transition:opacity .4s ease,transform .5s ease}
+.e.on .ap{opacity:1;transform:none;transition:opacity .8s ease var(--d,.2s),transform 1.1s var(--suave) var(--d,.2s)}
+.e h2{font-weight:700;font-size:132px;line-height:1.02;letter-spacing:-.045em}
+.e .luz{color:var(--ambar)}
+.e .acento{color:var(--glow);transition:color .6s}
+.txt{position:absolute;left:120px;top:120px;width:900px}
+.txt p{margin-top:34px;font-weight:700;font-size:82px;letter-spacing:-.035em;line-height:1.1}
+.prod .lado{position:absolute;left:130px;top:50%;width:1000px;transform:translateY(-50%)}
+.prod h2.serif{font-family:"DM Serif Display","Times New Roman",serif;font-weight:400;font-size:148px;letter-spacing:-.01em}
+.prod p{margin-top:38px;font-weight:500;font-size:60px;line-height:1.25;letter-spacing:-.02em;color:#eceaf0}
+.marca{font-weight:700;font-size:206px;line-height:1;letter-spacing:-.05em}
+.marca b{color:var(--rojo)}
+#e-pulsera p{font-weight:600;font-size:88px;line-height:1.1;letter-spacing:-.035em}
+.toques{display:flex;gap:24px;margin-top:44px}
+.toques span{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font-size:42px;font-weight:700;border:3px solid rgba(255,255,255,.26);color:#a3a5b1;transition:all .2s}
+.toques span.on{background:var(--glow);border-color:var(--glow);color:#06210d;box-shadow:0 0 34px var(--glow);transform:scale(1.1)}
+#e-casa h2{font-size:112px}
+
+/* ---------- el número ---------- */
+#e-numero .noes{position:absolute;left:0;right:0;top:700px;text-align:center;font-weight:700;font-size:104px;letter-spacing:-.04em}
+#e-numero.on .ap{opacity:0;transform:translateY(34px);transition:opacity .5s ease,transform .6s ease}
+#e-numero.on.a .noes,#e-numero.on.b .total,#e-numero.on.b .leyenda{opacity:1;transform:none;transition:opacity 1s ease,transform 1.2s var(--suave)}
+.total{position:absolute;left:0;right:0;top:26px;text-align:center}
+.total .mas{font-weight:600;font-size:64px;letter-spacing:-.03em;line-height:1.1}
+.total .frase{font-weight:600;font-size:62px;letter-spacing:-.03em;line-height:1.2;text-shadow:0 0 24px #070a1c,0 0 50px #070a1c}
+.num{display:inline-flex;font-weight:700;font-size:236px;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.dig{display:inline-block;height:1em;overflow:hidden;transition:opacity .5s;-webkit-mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent)}
+.dig.cero{opacity:.16}
+.cinta{display:block;will-change:transform}
+.cinta span{display:block;height:1em;line-height:1em;text-align:center}
+.sep{width:.24em;text-align:center}
+.leyenda{position:absolute;left:50%;bottom:34px;translate:-50% 0;display:flex;align-items:center;padding:18px 38px;border-radius:20px;background:rgba(5,5,12,.92);white-space:nowrap;font-weight:500;font-size:42px}
+.leyenda i{width:18px;height:18px;margin-right:18px;border-radius:50%;background:#fff2d2;box-shadow:0 0 14px 5px #ffbe5c}
+.leyenda b{margin-left:52px;padding-left:52px;border-left:2px solid rgba(255,250,240,.35);font-weight:700}
+
+/* ---------- final: la palabra VitaLink la forman las luces ---------- */
+.invita{position:absolute;left:0;right:0;top:520px;text-align:center;font-weight:700;font-size:112px;letter-spacing:-.045em;line-height:1.1;color:var(--ambar)}
+.equipo{position:absolute;left:0;right:0;top:722px;display:flex;justify-content:center;align-items:center;gap:40px}
+.equipo img{height:124px;opacity:.94}
+.equipo p{font-weight:500;font-size:37px;line-height:1.45;border-left:2px solid rgba(255,250,240,.3);padding-left:40px}

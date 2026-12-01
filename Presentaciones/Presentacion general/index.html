@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VitaLink · Presentación general</title>
+<style>
+@font-face{font-family:"Inter";font-weight:400;src:url(fonts/inter-400.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:500;src:url(fonts/inter-500.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:600;src:url(fonts/inter-600.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:700;src:url(fonts/inter-700.woff2) format("woff2")}
+:root{--noche:#0b1230;--papel:#fffaf0;--ambar:#ffcb6b;--rojo:#e5383f;--suave:cubic-bezier(.22,1,.36,1)}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:#060c22;font-family:"Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;user-select:none;cursor:none}
+#escenario{position:fixed;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;color:var(--papel);transition:color .7s}
+#escenario.dia{color:var(--noche)}
+/* al volver, la pantalla se funde a negro un instante y lo que sigue aparece ya completo */
+#telon{position:fixed;inset:0;z-index:50;background:#050507;opacity:0;pointer-events:none;transition:opacity .42s ease}
+#telon.baja{opacity:1;transition:opacity .16s ease}
+#telon.ya{transition:none}
+#escenario.salto,#escenario.salto *,#escenario.salto *::before,#escenario.salto *::after{transition:none!important}
+#barrio,#chispas{position:absolute;inset:0;width:1920px;height:1080px}
+#chispas{display:none;pointer-events:none}
+
+/* Oscurece el costado del texto cuando la cámara está muy cerca */
+#velo{position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,16,46,.94) 0,rgba(11,16,46,.86) 26%,rgba(11,16,46,0) 56%),linear-gradient(200deg,rgba(11,16,46,.8) 0,rgba(11,16,46,0) 30%);opacity:0;transition:opacity 1.1s}
+#velo.on{opacity:1;transition:opacity 1.5s .5s}
+#velo.on.tarde{transition-delay:6s}
+
+/* ---------- reloj: acompaña toda la historia ---------- */
+#reloj{position:absolute;left:0;top:0;transform-origin:0 0;transform:translate(1586px,84px);opacity:0;border-radius:22px;transition:opacity .7s,transform 1.3s var(--suave)}
+#reloj.on{opacity:1}
+#reloj.tarde{transition:opacity .9s 2.6s}
+#reloj b{display:block;font-weight:600;font-size:84px;line-height:1;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+#reloj span{display:block;margin-top:10px;font-weight:500;font-size:27px;opacity:.8;transition:opacity .3s}
+#reloj.grande{transform:translate(110px,66px) scale(3.15)}
+#reloj.grande span{opacity:0}
+/* en la pantalla dividida, el reloj queda en el medio: es la misma hora para las dos */
+#reloj.centro{transform:translate(848px,32px);color:#0b1230}
+#reloj.centro::before{content:"";position:absolute;z-index:-1;left:-26px;right:-26px;top:-12px;height:108px;border-radius:24px;background:#fffaf0}
+#reloj.centro span{opacity:0}
+
+/* ---------- textos ---------- */
+.e{position:absolute;inset:0;visibility:hidden}
+.e.on,.e.sale{visibility:visible}
+.txt{position:absolute;left:120px;top:112px;width:1180px}
+.e h1,.e h2{font-weight:700;letter-spacing:-.045em;line-height:1.02;text-wrap:balance}
+.e h1{font-size:150px}
+.e h2{font-size:104px}
+.txt p{margin-top:32px;font-weight:500;font-size:42px;line-height:1.34;letter-spacing:-.015em;text-wrap:pretty}
+.e .ap,.e [data-paso]{opacity:0;transform:translateY(34px);transition:opacity .34s ease,transform .5s ease}
+.e.on .ap,.e.on [data-paso].ver{opacity:1;transform:none;transition:opacity .7s ease,transform 1.1s var(--suave)}
+.e.on .ap{transition-delay:var(--d,.1s)}
+.e .luz{color:var(--ambar)}
+
+/* ---------- el celular ---------- */
+.e .tel{position:absolute;width:372px;height:804px;border-radius:56px;background:#0a0c12;padding:13px;box-shadow:0 0 0 3px #3b4254,0 50px 90px rgba(5,10,34,.5);opacity:0;transform:translateY(130px);transition:opacity .4s,transform .5s}
+.e.on .tel{opacity:1;transform:none;transition:opacity .7s ease var(--d,.9s),transform 1.5s var(--suave) var(--d,.9s)}
+.e .tel .pant{position:relative;width:100%;height:100%;border-radius:44px;overflow:hidden}
+.e .tel img{display:block;width:100%}
+.e.on .tel{transition:opacity .5s ease var(--d,.1s),transform 1.4s var(--suave) var(--d,.1s)}
+#e-sabe .tel{left:1020px;top:190px;width:372px}
+.foco{position:absolute;left:8px;right:8px;border-radius:24px;border:6px solid var(--ambar);opacity:0;transform:scale(1.07);transition:opacity .4s,transform .7s var(--suave)}
+#e-sabe.on .foco{animation:foco .75s both}
+#e-sabe.on .f1{animation-delay:.6s}#e-sabe.on .f2{animation-delay:1.35s}#e-sabe.on .f3{animation:focoFijo .4s 2.1s both}
+@keyframes foco{0%{opacity:0;transform:scale(1.12)}18%,85%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes focoFijo{from{opacity:0;transform:scale(1.12)}to{opacity:1;transform:none}}
+.f1{top:32.6%;height:8.8%}.f2{top:60%;height:29.7%}.f3{top:89%;height:6%}
+
+/* ---------- pantalla dividida ---------- */
+.mitad{position:absolute;top:74px;width:700px}
+.mitad.izq{left:78px}.mitad.der{left:1152px}
+.mitad h2{font-size:74px}
+.mitad p{margin-top:20px;font-weight:600;font-size:44px;line-height:1.25;letter-spacing:-.02em}
+.lista{position:absolute;left:1446px;top:340px;width:430px}
+.lista div{font-weight:700;font-size:53px;letter-spacing:-.035em;line-height:1.1;padding:26px 0}
+
+/* ---------- 3:12 ---------- */
+.hora .txt{top:356px;width:900px}
+.hora h2{font-size:74px}
+.hora .txt p{margin-top:22px;font-weight:700;font-size:58px;letter-spacing:-.035em;line-height:1.1}
+
+/* ---------- cierre ---------- */
+/* La palabra VitaLink la forman las luces, en barrio.js */
+#e-fin .txt{left:0;width:1920px;text-align:center;top:532px}
+#e-fin p.lema{font-size:56px;margin-top:0}
+#e-fin.on .ap{transition-duration:1.8s,2.2s}
+#escenario.cierre .e.sale .ap,#escenario.cierre .e.sale [data-paso]{transition:opacity 1.3s ease,transform 1.5s ease}
+#escenario.cierre #reloj{transition:opacity 1.5s ease}
+.equipo{position:absolute;left:0;right:0;top:704px;display:flex;justify-content:center;align-items:center;gap:34px;color:var(--papel)}
+.equipo img{height:96px;opacity:.92}
+.equipo p{font-weight:500;font-size:27px;line-height:1.5;border-left:2px solid rgba(255,250,240,.28);padding-left:34px}
+
+/* ---------- el misterio ---------- */
+#e-como p,#e-como h1{position:absolute;text-align:center;opacity:0;will-change:transform,opacity}
+#e-como p{top:722px;width:700px;font-weight:700;font-size:58px;letter-spacing:-.035em;line-height:1.15}
+#e-como p b{display:block;margin-bottom:8px;font-weight:600;font-size:46px;letter-spacing:-.02em;color:var(--ambar);font-variant-numeric:tabular-nums}
+#e-como .izq{left:70px}#e-como .der{left:1150px}
+#e-como h1{left:0;right:0;top:518px;font-size:118px}
+#e-como.sale p,#e-como.sale h1{opacity:0!important;transition:opacity .45s ease}
+</style>
+<link rel="stylesheet" href="charla.css">
+</head>
+<body>
+<main id="escenario">
+  <canvas id="barrio" width="1920" height="1080"></canvas>
+  <canvas id="chispas" width="1920" height="1080"></canvas>
+  <div id="velo"></div>
+  <div id="reloj"><b>19:12</b><span>domingo</span></div>
+
+  <section class="e" id="e-espera"></section>
+
+  <section class="e hora" id="e-tres"><div class="txt"><h2 class="ap" style="--d:2.6s">¿Por qué hay<br>una luz prendida<br>a esta hora?</h2></div></section>
+
+  <section class="e" id="e-antes"><div class="txt" style="width:760px"><h2 class="ap" style="--d:1.6s">Ella es Marta.</h2><p class="ap" style="--d:2.2s">Tiene 78 años y vive sola.</p></div></section>
+
+  <section class="e" id="e-cae"><div class="txt" style="width:760px"><h2 class="ap" style="--d:6.2s">Se cae.</h2><p class="ap" style="--d:7.6s">No puede levantarse<br>para pedir ayuda.</p></div></section>
+
+  <section class="e" id="e-afuera"><div class="txt"><h2 class="ap">Afuera, todo sigue.</h2><p class="ap" style="--d:4.2s;font-size:60px;font-weight:600"><span class="luz">Nadie se da cuenta.</span></p></div></section>
+
+  <section class="e hora" id="e-poreso"><div class="txt"><h2 class="ap">Por eso, su luz<br>sigue prendida.</h2></div></section>
+
+  <section class="e" id="e-volver"><div class="txt"><h2 class="ap" style="--d:3.4s">¿Y si alguien<br>se enterara?</h2></div></section>
+
+  <section class="e" id="e-doble"><div class="mitad izq"><h2 class="ap" style="--d:.5s">Marta,<br>en su casa.</h2></div><div class="mitad der"><h2 class="ap" style="--d:.8s">Su hija,<br>a unas cuadras.</h2></div></section>
+
+  <section class="e" id="e-detecta"><div class="mitad izq"><h2 class="ap" style="--d:4.6s">Marta se cae.</h2><p class="ap" style="--d:6s">Pero esta vez, algo lo detecta.</p></div><div class="mitad der"><h2 class="ap" style="--d:7.5s">Su hija recibe<br>el aviso.</h2></div></section>
+
+  <section class="e" id="e-sabe"><div class="mitad izq"><h2 class="ap">Esta vez,<br>alguien se entera.</h2></div><div class="tel"><div class="pant"><img src="img/caida.jpg" alt="Alerta de caída en el celular de la familia"><i class="foco f1"></i><i class="foco f2"></i><i class="foco f3"></i></div></div><div class="lista"><div class="ap" style="--d:.6s">Sabe qué pasó.</div><div class="ap" style="--d:1.35s">Dónde está.</div><div class="ap" style="--d:2.1s">Y cómo llegar.</div></div></section>
+
+  <section class="e" id="e-llega"><div class="txt"><h2 class="ap" style="--d:.5s">Y sale<br>para allá.</h2></div></section>
+
+  <section class="e" id="e-juntas"><div class="txt" style="width:800px"><h2 class="ap" style="--d:1.4s">Marta ya no<br>está sola.</h2></div></section>
+
+  <section class="e" id="e-otra"><div class="txt"><h2 class="ap" style="--d:.6s">Las luces se apagan<br>otra vez.</h2><p class="ap" style="--d:4.6s;font-size:60px;font-weight:600"><span class="luz">La de Marta también.</span></p></div></section>
+
+  <section class="e hora" id="e-igual"><div class="txt"><h2 class="ap">La misma hora.<br>Otra historia.</h2><p data-paso="1"><span class="luz">Esta vez,<br>alguien se enteró.</span></p></div></section>
+
+  <section class="e" id="e-como"><p class="izq"><b>19:40</b>Marta se cae.</p><p class="der"><b>19:40</b>Su hija se entera.</p><h1>¿Cómo?</h1></section>
+
+  <section class="e" id="e-estuvo"><div class="txt" style="width:760px"><h2 class="ap" style="--d:7.6s">Estuvo ahí<br>todo el tiempo.</h2></div></section>
+
+  <section class="e" id="e-casa"><div class="txt" style="width:800px"><h2 class="ap" style="--d:2.2s">Marta sigue<br>en su casa.</h2><p class="ap" style="--d:3.4s;font-size:60px;font-weight:600"><span class="luz">Y no está sola.</span></p></div></section>
+
+  <section class="e" id="e-fin" aria-label="VitaLink"><div class="txt"><p class="lema ap" style="--d:10.6s">Si algo pasa, alguien se entera.</p></div><div class="equipo ap" style="--d:12.2s"><img src="img/its_villada_claro.png" alt="ITS Villada"><p>Franco Castillo, Valentín Cerri, Francisco Salatín y Santiago Virgolini<br>7.° B Electrónica, ITS Villada, Córdoba</p></div></section>
+
+  <!-- La charla: las diapositivas que explican ustedes -->
+  <div id="charla"><div id="plano">
+  <div class="fondo"><div class="luz a"></div><div class="luz b"></div><div class="grano"></div></div>
+
+  <!-- celular compartido (detrás de la pulsera 3D) -->
+  <div id="capaTel">
+    <div class="tel" id="telG"><div class="pant" id="pantG">
+      <img data-p="panel" class="on" src="img/app/panel.jpg" alt="Panel del familiar">
+      <img data-p="inicio" src="img/app/inicio.jpg" alt="Inicio de la aplicación">
+      <img data-p="paciente" src="img/app/paciente.jpg" alt="Pantalla de quien usa la pulsera">
+      <img data-p="lista" src="img/app/lista.jpg" alt="Lista de la familia">
+      <img data-p="caida" src="img/app/caida.jpg" alt="Alerta de caída con la ubicación">
+      <img data-p="sos" src="img/app/sos.jpg" alt="Pedido de ayuda">
+      <div class="toque" id="toque"></div>
+      <div class="noti" id="noti"><b id="notiT">● CAÍDA DETECTADA</b><span id="notiX">Marta necesita ayuda · ubicación enviada</span></div>
+      <div class="reflejo"></div>
+    </div></div>
+  </div>
+
+  <div id="cielo"></div>
+  <div id="luces"></div>
+  <div id="sola"></div>
+  <div id="gl"></div>
+  <div id="ondas"><i></i><i></i><i></i></div>
+
+  <!-- 0 · LA LUZ DE MARTA: la dibuja barrio.js, que se ve detrás -->
+  <section class="s" id="s0" data-tema="ambar">
+    <div class="frase0 serif"><span class="w"><i>Esta</i></span> <span class="w"><i>es</i></span> <span class="w"><i>la</i></span> <span class="w"><i>luz</i></span> <span class="w"><i>de</i></span> <span class="w"><i class="acento">Marta.</i></span></div>
+  </section>
+
+  <!-- 1 · EL NÚMERO Y EL KEMPES: las luces las dibuja luces.js -->
+  <section class="s" id="s1" data-tema="ambar">
+    <div class="p p0">
+      <div class="num"><span class="w"><i class="odo" id="cuenta"></i></span></div>
+      <p class="frase fx" style="--d:.6s">adultos mayores viven <span class="acento">solos</span> en Argentina.</p>
+    </div>
+    <div class="p p1">
+      <div class="etq">Para dimensionarlo</div>
+      <h2>Estadio<br>Kempes</h2>
+      <div class="gente"><b>57.000</b><span>personas</span></div>
+    </div>
+    <div class="p p2"><span>Se llenaría</span><b id="vecesK">21</b><span>veces.</span></div>
+    <p class="leyenda fx" style="--d:1.2s"><i></i>Cada luz son 100 personas<span>Censo 2022, INDEC</span></p>
+  </section>
+
+  <!-- 2 · ¿Y SI SE CAEN? -->
+  <section class="s" id="s2" data-tema="rojo">
+    <div class="pregunta serif"><span class="w"><i>¿Y</i></span> <span class="w"><i>si</i></span> <span class="w"><i class="acento">se</i></span> <span class="w"><i class="acento">caen?</i></span></div>
+    <div class="tres">
+      <div class="golpe fx" data-paso="1"><div class="cab"><b>01</b><svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a14 14 0 0 1-3.2 4.2M6.6 6.6A14 14 0 0 0 2 12c1 2.5 5 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></div><p>Nadie lo ve.</p></div>
+      <div class="golpe fx" data-paso="2"><div class="cab"><b>02</b><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></div><p>Pueden pasar horas.</p></div>
+      <div class="golpe fx" data-paso="3"><div class="cab"><b>03</b><svg viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg></div><p>Y cada minuto cuenta.</p></div>
+    </div>
+  </section>
+
+  <!-- 3 · LA REVELACIÓN -->
+  <section class="s" id="s3" data-tema="rojo">
+    <div class="halo"></div>
+    <div class="bloque">
+      <div class="etq fx" style="--d:3.3s">Presentamos</div>
+      <div class="marca"><span class="w" style="--b:3.5s"><i><b>Vita</b>Link</i></span></div>
+      <p class="lema fx" style="--d:4.1s">Para que ninguna caída<br>pase <span class="acento">desapercibida.</span></p>
+    </div>
+  </section>
+
+  <!-- 4 · PENSADA PARA ELLOS -->
+  <section class="s" id="s4" data-tema="rojo">
+    <div class="titulo serif"><span class="w"><i>Pensada</i></span> <span class="w"><i>para</i></span> <span class="w"><i class="acento">ellos.</i></span></div>
+    <svg class="lineas" id="lineas4" viewBox="0 0 1920 1080"><g data-v="v1"><path pathLength="1"/><circle r="6"/></g><g data-v="v2"><path pathLength="1"/><circle r="6"/></g><g data-v="v3"><path pathLength="1"/><circle r="6"/></g><g data-v="v4"><path pathLength="1"/><circle r="6"/></g></svg>
+    <div class="virtud fx" id="v1" style="left:150px;top:380px" data-paso="1"><div class="ico"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M3 3l18 18"/></svg></div><div><h3>Sin pantallas</h3><p>Nada que configurar ni aprender.</p></div></div>
+    <div class="virtud der fx" id="v2" style="right:150px;top:380px" data-paso="2"><div class="ico"><svg viewBox="0 0 24 24"><path d="M9 11V6a1.5 1.5 0 0 1 3 0v5m0-1.5a1.5 1.5 0 0 1 3 0V12m0-1a1.5 1.5 0 0 1 3 0v4a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L4.6 15a1.5 1.5 0 0 1 2.5-1.7L9 15"/></svg></div><div><h3>Tres toques</h3><p>En esta zona, y pide ayuda.</p></div></div>
+    <div class="virtud fx" id="v3" style="left:150px;top:690px" data-paso="3"><div class="ico"><svg viewBox="0 0 24 24"><rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4 8v8M20 8v8M1.5 10v4M22.5 10v4"/></svg></div><div><h3>Vibra para avisar</h3><p>Así sabe que el aviso salió.</p></div></div>
+    <div class="virtud der fx" id="v4" style="right:150px;top:690px" data-paso="4"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg></div><div><h3>Pulso y oxígeno</h3><p>Medidos desde abajo, en la muñeca.</p></div></div>
+  </section>
+
+  <!-- 5 · SE CARGA SIN SACÁRSELA -->
+  <section class="s" id="s5" data-tema="verde">
+    <div class="bloque">
+      <div class="etq fx" style="--d:.2s">Una diferencia clave</div>
+      <div class="titulo serif"><span class="w"><i>Se</i></span> <span class="w"><i>carga</i></span><br><span class="w"><i class="acento">sin</i></span> <span class="w"><i class="acento">sacársela.</i></span></div>
+      <p class="sub fx" style="--d:1.1s">El cargador se apoya encima y se engancha solo. Mientras carga, puede seguir pidiendo ayuda.</p>
+    </div>
+  </section>
+
+  <!-- 6 · LA APP -->
+  <section class="s" id="s6" data-tema="rojo">
+    <div class="lado">
+      <div class="etq fx" style="--d:.2s">La aplicación</div>
+      <div class="titulo serif"><span class="w"><i>Una</i></span> <span class="w"><i>app</i></span> <span class="w"><i>para</i></span><br><span class="w"><i class="acento">toda</i></span> <span class="w"><i class="acento">la</i></span> <span class="w"><i class="acento">familia.</i></span></div>
+      <div class="app-items">
+        <div class="app-item fx" data-paso="1" data-pant="paciente"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div><div><h3>Para quien la usa</h3><p>Su pulso, su oxígeno y la batería.</p></div></div>
+        <div class="app-item fx" data-paso="2" data-pant="lista"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M15 14.5a5 5 0 0 1 6.5 4.8"/></svg></div><div><h3>Para la familia</h3><p>Todos sus seres queridos, en un lugar.</p></div></div>
+        <div class="app-item fx" data-paso="3" data-pant="panel"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg></div><div><h3>En vivo</h3><p>Cómo está, en todo momento.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 · TODO JUNTO -->
+  <section class="s" id="s7" data-tema="rojo">
+    <div class="cab7">
+      <div class="etq fx" style="--d:.2s">En acción</div>
+      <div class="titulo serif"><span class="w"><i>Cuando</i></span> <span class="w"><i>más</i></span> <span class="w"><i class="acento">importa.</i></span></div>
+    </div>
+    <div class="piso"></div>
+    <div class="toques" id="toques"><span>1</span><span>2</span><span>3</span></div>
+    <div class="pasos">
+      <div class="paso" data-n="1" data-paso="1"><i>1</i>Detecta la caída</div>
+      <div class="paso" data-n="2" data-paso="2"><i>2</i>Avisa a la familia</div>
+      <div class="paso" data-n="3" data-paso="3"><i>3</i>Con su ubicación</div>
+      <div class="paso" data-n="4" data-paso="4"><i>4</i>O pide ayuda</div>
+    </div>
+  </section>
+
+  <!-- 8 · POR QUÉ VITALINK -->
+  <section class="s" id="s8" data-tema="rojo">
+    <div class="halo"></div>
+    <div class="lado">
+      <div class="etq fx" style="--d:.2s">¿Por qué VitaLink?</div>
+      <div class="titulo serif"><span class="w"><i>Cuidado,</i></span> <span class="w"><i>sin</i></span> <span class="w"><i>perder</i></span><br><span class="w"><i>su</i></span> <span class="w"><i class="acento">independencia.</i></span></div>
+      <div class="razones">
+        <div class="razon fx" data-paso="1"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></div><div><h3>Sigue en su casa</h3><p>Sin mudarse a un geriátrico ni tener a alguien al lado las 24 horas.</p></div></div>
+        <div class="razon fx" data-paso="2"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="M10 21l2-6 3 3v3M8 12l3-4 4 2 3 2M11 8l1 7"/></svg></div><div><h3>Hace su vida</h3><p>Sale, cocina y duerme a su ritmo. La pulsera solo actúa si pasa algo.</p></div></div>
+        <div class="razon fx" data-paso="3"><div class="ico"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></div><div><h3>Y nunca está sola</h3><p>Si se cae, la familia se entera al instante, aunque no pueda moverse.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="destello"></div>
+  </div></div>
+</main>
+<div id="telon"></div>
+
+<script src="js/three.min.js"></script>
+<script src="js/carcasa.js"></script>
+<script src="js/pulsera3d.js"></script>
+<script src="luces.js"></script>
+<script src="charla.js"></script>
+<script src="barrio.js"></script>
+<script src="sonido.js"></script>
+<script>
+(function () {
+  'use strict';
+  var B = window.Barrio, S = window.Sonido, C = window.Charla, E = B.E, esc = document.getElementById('escenario');
+  var reloj = document.getElementById('reloj'), rHora = reloj.firstChild, rDia = reloj.lastChild;
+
+  // Encuadres: punto del barrio que se mira y acercamiento
+  var BARRIO = { x: 900, y: 585, z: 0.86 }, VENTANA = { x: 970, y: 770, z: 2.75 }, MITAD = { x: 1118, y: 728, z: 2.75 }, MANO = { x: 1130, y: 830, z: 9 };   // desde acá, la cámara se aleja hasta la ventana
+
+  // Cada escena: estado del barrio, duración del movimiento (s) y, si hace falta, lo que cambia con cada clic.
+  // reloj: se ve la hora ('grande' o 'centro' cambian su lugar) · velo: oscurece el costado del texto
+  // lee: segundos para leer, en modo automático (después del movimiento); leePaso: lo mismo para cada clic
+  // clics: es una diapositiva de la charla (charla.js), con esa cantidad de clics. La explican ustedes:
+  // avanza solo con cada clic y la música baja casi por completo. La calle queda quieta, tapada por la diapositiva
+  // pausa: el modo automático se detiene acá y espera un clic o la tecla R
+  // Lo que no se indica en el estado vuelve a su valor de siempre (BASE).
+  var BASE = { luz: 1, cae: 0, pul: 0, dos: 0, senal: 0, arco: 1, auto: 0, pasa: 0, div: 0, hilo: 0, hj: 0, sale: 0, tapa: 0, logo: 0, campo: 0,
+    espera: 0, kem: 0, ido: 0, manga: 0, negro: 0, rev: 0, pal: 0, vela: 0, alta: 0, aro: 0, coc: 0, bra: 0, pone: 0, plano: 0 };
+  var AYUDA = { pul: 1, manga: 1, cae: 1, arco: 0, auto: 1 };   // desde que la hija sale hasta el misterio
+  var NOCHE = { h: 27.2, cae: 1, pasa: 1 }, OCULTO = Object.assign({ h: 27.2, dos: 1, luz: 0, negro: 1, rev: 1, pal: 1, aro: 1 }, AYUDA);
+  // SOLA: la luz de Marta sola en el centro. ALTA: la misma luz, arriba del título
+  var SOLA = Object.assign({ vela: 1 }, NOCHE), ALTA = Object.assign({ alta: 1 }, SOLA);
+  var ESCENAS = [
+    // ---- espera: pantalla negra hasta que se decide empezar
+    { id: 'espera', e: { h: 27.2, cae: 1, espera: 1 }, cam: BARRIO, s: 1, pausa: 1 },
+    // ---- la historia
+    { id: 'tres', e: { h: 27.2, cae: 1 }, cam: BARRIO, s: 3.6, reloj: 'grande', lee: 3.4 },
+    { id: 'antes', e: { h: 19.5 }, cam: VENTANA, s: 4, reloj: 1, velo: 1, lee: 2 },
+    { id: 'cae', e: { h: 19.67, cae: 1, coc: 1 }, cam: VENTANA, s: 8, reloj: 1, velo: 1, lee: 2.2 },
+    { id: 'afuera', e: { h: 27.2, cae: 1, pasa: 1 }, cam: BARRIO, s: 8.2, reloj: 1, lee: 0.4 },
+    { id: 'poreso', e: { h: 27.2, cae: 1, pasa: 1 }, cam: BARRIO, s: 1.4, reloj: 'grande', lee: 3 },
+    // ---- la charla: el problema
+    { id: 's0', e: SOLA, cam: BARRIO, s: 4.2, clics: 0 },
+    { id: 's1', e: SOLA, cam: BARRIO, s: 1, clics: 2 },
+    { id: 's2', e: ALTA, cam: BARRIO, s: 1, clics: 3 },
+    // ---- el misterio: la pulsera está puesta, pero la tapa la manga
+    { id: 'volver', e: { h: 19.5, pul: 1, manga: 1 }, cam: BARRIO, s: 7.4, reloj: 1, lee: 0.6 },
+    { id: 'doble', e: { h: 19.55, pul: 1, manga: 1, div: 1 }, cam: MITAD, s: 2.6, reloj: 'centro', lee: 2.6 },
+    { id: 'detecta', e: { h: 19.67, pul: 1, manga: 1, div: 1, cae: 1, coc: 1, hilo: 1, hj: 1 }, cam: MITAD, s: 9.4, reloj: 'centro', lee: 1.8 },
+    { id: 'sabe', e: { h: 19.69, pul: 1, manga: 1, div: 1, cae: 1, coc: 1, hilo: 1, hj: 1, tapa: 1 }, cam: MITAD, s: 2.6, reloj: 'centro', lee: 2.4 },
+    { id: 'llega', e: Object.assign({ h: 19.85, hilo: 1, hj: 1, sale: 1 }, AYUDA), cam: { x: 1420, y: 640, z: 1 }, s: 5.8, reloj: 1, lee: 0.8 },
+    { id: 'juntas', e: Object.assign({ h: 20.3, dos: 1 }, AYUDA), cam: VENTANA, s: 3.3, reloj: 1, velo: 1, lee: 2.8 },
+    { id: 'otra', e: Object.assign({ h: 27.2, dos: 1, luz: 0 }, AYUDA), cam: BARRIO, s: 7.6, reloj: 1, lee: 0.4 },
+    { id: 'igual', e: Object.assign({ h: 27.2, dos: 1, luz: 0 }, AYUDA), cam: BARRIO, s: 1.4, reloj: 'grande', lee: 2.4, pasos: 1, leePaso: 2.8 },
+    { id: 'como', e: Object.assign({ h: 27.2, dos: 1, luz: 0, negro: 1, pal: 1 }, AYUDA), cam: BARRIO, s: 8.4, pausa: 1 },
+    // ---- la charla: VitaLink. En la revelación, la pulsera se cierra a los 3 s (46 % de 6,5 s)
+    { id: 's3', e: OCULTO, cam: BARRIO, s: 6.5, clics: 0 },
+    { id: 's4', e: OCULTO, cam: BARRIO, s: 1, clics: 4 },
+    { id: 's5', e: OCULTO, cam: BARRIO, s: 1, clics: 0 },
+    { id: 's6', e: OCULTO, cam: BARRIO, s: 1, clics: 3 },
+    { id: 's7', e: OCULTO, cam: BARRIO, s: 1, clics: 4 },
+    { id: 's8', e: OCULTO, cam: BARRIO, s: 1, clics: 3 },
+    // ---- el final de la historia
+    { id: 'estuvo', e: { h: 19.7, pul: 1, dos: 1, aro: 1, bra: 1, pone: 1, plano: 1 }, cam: MANO, s: 9.4, velo: 1, lee: 1.6 },
+    { id: 'casa', e: { h: 19.7, pul: 1, dos: 1 }, cam: VENTANA, s: 4.2, velo: 1, lee: 2.2 },
+    { id: 'fin', e: { h: 20.35, pul: 1, dos: 1, logo: 1 }, cam: { x: 900, y: 190, z: 0.86 }, s: 11, lee: 6 }
+  ];
+
+  // Todo es una sola lista de momentos: escena + clic dentro de la escena
+  var momentos = [];
+  ESCENAS.forEach(function (x, i) {
+    var estado = Object.assign({}, BASE, x.e, x.cam);
+    momentos.push({ i: i, paso: 0, e: estado, s: x.s, lee: x.lee === undefined ? 3.2 : x.lee });
+    for (var k = 1; k <= (x.clics || x.pasos || 0); k++) momentos.push({ i: i, paso: k, e: estado, s: 0.8, lee: x.leePaso || 2.6 });
+  });
+
+  // Las diapositivas de la charla son las que tienen "clics"
+  function charla(x) { return x.clics !== undefined; }
+
+  var actual = -1, desde = Object.assign({}, E), hacia = Object.assign({}, E), t0 = 0, dur = 1, modo = '';
+
+  function ir(n, directo) {
+    n = Math.max(0, Math.min(momentos.length - 1, n));
+    if (n === actual) return;
+    if (!directo) prepararSalida(n);
+    var m = momentos[n], antes = momentos[actual], x = ESCENAS[m.i];
+    modo = antes && n > actual ? x.id : '';
+    S.escena(x.id, m.paso, !!antes && !directo && n > actual, charla(x));
+    // al avanzar, cada animación empieza siempre desde el mismo punto exacto
+    desde = Object.assign({}, directo ? m.e : antes && n > actual ? antes.e : E); hacia = m.e; t0 = performance.now();
+    dur = directo ? 0.001 : antes && n < actual ? Math.min(2, antes.i === m.i ? 0.8 : ESCENAS[antes.i].s) : m.s;
+    if (charla(x)) C.poner(x.id, m.paso, !directo && !!antes && n > actual, !!directo); else if (directo) C.salirYa(); else C.salir(x.id === 'estuvo' && !directo && n > actual);
+    actual = n;
+    if (!antes || antes.i !== m.i) ESCENAS.forEach(function (y, k) {
+      var el = document.getElementById('e-' + y.id);
+      if (!el) return;   // las de la charla las maneja charla.js
+      if (k === m.i) { el.classList.remove('sale'); void el.offsetWidth; el.classList.add('on'); }
+      else if (el.classList.contains('on')) {
+        el.classList.remove('on');
+        if (directo) return;
+        el.classList.add('sale');
+        setTimeout(function () { if (!el.classList.contains('on')) el.classList.remove('sale'); }, x.id === 'fin' || x.id === 'como' ? 1500 : 520);
+      }
+    });
+    var el = document.getElementById('e-' + x.id);
+    if (el) {
+      el.dataset.n = m.paso;
+      el.querySelectorAll('[data-paso]').forEach(function (p) { p.classList.toggle('ver', +p.dataset.paso <= m.paso); });
+    }
+    reloj.classList.toggle('on', !!x.reloj);
+    esc.classList.toggle('cierre', x.id === 'fin' || x.id === 'como');
+    reloj.classList.toggle('tarde', modo === 'volver');
+    reloj.classList.toggle('grande', x.reloj === 'grande' || x.id === 'como' || x.id === 'espera');   // se apaga donde está
+    reloj.classList.toggle('centro', x.reloj === 'centro');
+    document.getElementById('velo').classList.toggle('tarde', modo === 'estuvo');
+    document.getElementById('velo').classList.toggle('on', !!x.velo);
+    programar();
+    try { history.replaceState(null, '', '#' + (m.i + 1)); } catch (e) {}
+  }
+
+  // Muestra un momento ya completo, sin animaciones
+  function ponerYa(n) {
+    esc.classList.add('salto');
+    document.querySelectorAll('.e.sale').forEach(function (el) { el.classList.remove('sale'); });
+    ir(n, true);
+    mover(performance.now() + 10);
+    void esc.offsetWidth;
+    requestAnimationFrame(function () { requestAnimationFrame(function () { void esc.offsetWidth; esc.classList.remove('salto'); }); });
+  }
+  // Para volver o saltar: se funde a negro, cambia y aparece. Si se hacen varios clics seguidos, va directo al último
+  var telon = document.getElementById('telon'), pendiente = -1, relojTelon = 0;
+  function saltarA(n) {
+    n = Math.max(0, Math.min(momentos.length - 1, n));
+    if (n === actual && pendiente < 0) return;
+    // adentro de una misma diapositiva no hace falta el fundido, salvo que cambie todo el dibujo
+    if (pendiente < 0 && momentos[n].i === momentos[actual].i && !{ s1: 1, s6: 1, s7: 1 }[ESCENAS[momentos[n].i].id]) return ir(n);
+    var empieza = pendiente < 0;
+    pendiente = n;
+    if (!empieza) return;
+    telon.classList.remove('ya'); telon.classList.add('baja');
+    clearTimeout(relojTelon);
+    relojTelon = setTimeout(terminarSalto, 190);
+  }
+  function terminarSalto() {
+    if (pendiente < 0) return;
+    var n = pendiente;
+    clearTimeout(relojTelon); pendiente = -1;
+    if (n !== actual) ponerYa(n);
+    relojTelon = setTimeout(function () { telon.classList.remove('baja'); }, 130);
+  }
+  // Si se avanza antes de que termine una animación, primero se completa. Un fundido corto disimula el cambio
+  function prepararSalida(n) {
+    if (actual < 0 || n < actual) return;
+    var fin = momentos[actual].e, cambia = 0;
+    for (var k in fin) if (k !== 'x' && k !== 'y' && k !== 'z') cambia = Math.max(cambia, Math.abs(E[k] - fin[k]));
+    if (cambia < 0.04 || momentos[n].i === momentos[actual].i || (ESCENAS[momentos[actual].i].clics !== undefined && ESCENAS[momentos[n].i].clics !== undefined)) return;
+    telon.classList.add('ya', 'baja'); void telon.offsetWidth;
+    telon.classList.remove('ya');
+    clearTimeout(relojTelon);
+    relojTelon = setTimeout(function () { telon.classList.remove('baja'); }, 60);
+  }
+
+  // Modo automático (R): reproduce la historia y se detiene cuando les toca hablar, en el "¿Cómo?" y al final
+  var auto = false, reloj2 = 0;
+  function programar() {
+    clearTimeout(reloj2);
+    if (actual === momentos.length - 1 || ESCENAS[momentos[actual].i].pausa || charla(ESCENAS[momentos[actual].i])) auto = false;
+    if (!auto) return;
+    var m = momentos[actual], falta = (m.s + m.lee) * 1000 - (performance.now() - t0);
+    reloj2 = setTimeout(function () { ir(actual + 1); }, Math.max(600, falta));
+  }
+  function ponerAuto(si) {
+    if (si === auto) return;
+    var ahora = ESCENAS[momentos[actual].i], sigue = momentos[actual + 1];
+    if (si && !sigue) return;
+    // Mientras hablan, R solo sirve si lo que viene es una parte de la historia
+    if (si && charla(ahora) && charla(ESCENAS[sigue.i])) return;
+    auto = si;
+    if (si && (ahora.pausa || charla(ahora))) return ir(actual + 1);
+    programar();
+  }
+
+  // Cada cosa se mueve en su momento: [desde, hasta], como parte de la duración de la escena
+  var TIEMPOS = {
+    antes: { cae: [0, 0.08], h: [0, 0.9], x: [0.28, 1], y: [0.28, 1], z: [0.28, 1] },
+    cae: { coc: [0, 0.19], cae: [0.13, 1], h: [0, 0.6] },
+    afuera: { coc: [0, 0.14], x: [0, 0.28], y: [0, 0.28], z: [0, 0.28], h: [0.03, 1], pasa: [0.03, 1] },
+    tres: { espera: [0, 1] },
+    s3: { pal: [0, 0.01] },
+    s0: { alta: [0, 0.01] },
+    volver: { cae: [0, 0.02], pasa: [0, 0.02], pul: [0, 0.02], manga: [0, 0.02], alta: [0.52, 0.53], vela: [0.07, 0.5], h: [0.4, 1] },
+    como: { negro: [0, 0.31], pal: [0.29, 1] },
+    estuvo: { pal: [0, 0.01], negro: [0, 0.01], rev: [0, 0.01], h: [0, 0.01], luz: [0, 0.01], dos: [0, 0.01], auto: [0, 0.01], arco: [0, 0.01], cae: [0, 0.01],
+      x: [0, 0.01], y: [0, 0.01], z: [0, 0.01], manga: [0, 0.01], bra: [0.1, 0.3], pone: [0.02, 0.58], plano: [0.56, 0.95] },
+    casa: { aro: [0, 0.005], pone: [0.9, 1], plano: [0.9, 1], bra: [0, 0.5], x: [0, 0.8], y: [0, 0.8], z: [0, 0.8] },
+    doble: { h: [0, 0.7], x: [0, 0.05], y: [0, 0.05], z: [0, 0.05] },
+    detecta: { h: [0, 0.36], coc: [0, 0.13], cae: [0.07, 0.62], hilo: [0.64, 0.76], hj: [0.76, 1] },
+    sabe: { tapa: [0, 0.2] },
+    llega: { coc: [0, 0.18], tapa: [0, 0.08], sale: [0.02, 0.32], div: [0.2, 0.55], x: [0.2, 0.6], y: [0.2, 0.6], z: [0.2, 0.6], auto: [0.2, 1] },
+    juntas: { dos: [0, 0.25] },
+    otra: { x: [0, 0.36], y: [0, 0.36], z: [0, 0.36], luz: [0.56, 0.62] },
+    fin: { x: [0, 0.6], y: [0, 0.6], z: [0, 0.6], h: [0, 0.62] }
+  };
+  // La cámara responde enseguida y frena suave (en el cierre, sube muy despacio); las acciones van a velocidad pareja y el resto, suave
+  var CAMARA = { x: 1, y: 1, z: 1, div: 1 }, PAREJO = { cae: 1, campo: 1, pasa: 1, hj: 1, sale: 1, logo: 1, rev: 1, negro: 1, espera: 1, pal: 1, vela: 1, aro: 1, coc: 1, bra: 1, pone: 1 };
+  function mover(ahora) {
+    var f = B.tramo((ahora - t0) / 1000, 0, dur), T = TIEMPOS[modo] || {};
+    for (var k in hacia) {
+      var r = T[k], q = r ? B.tramo(f, r[0], r[1]) : f;
+      q = CAMARA[k] && modo !== 'fin' ? 0.5 * (1 - Math.pow(1 - q, 2.6)) + 0.5 * B.suave(q) : PAREJO[k] ? q : B.suave(q);
+      // El acercamiento se mueve en proporción, así la velocidad se ve pareja
+      E[k] = k === 'z' ? desde.z * Math.pow(hacia.z / desde.z, q) : desde[k] + (hacia[k] - desde[k]) * q;
+    }
+  }
+
+  // "¿Cómo?": los textos acompañan a los dos círculos, que dibuja barrio.js, y quedan en pantalla
+  var como = document.getElementById('e-como'), textos = [[como.querySelector('.izq'), 0.06], [como.querySelector('.der'), 0.32], [como.querySelector('h1'), 0.7]];
+  function preguntar() {
+    if (!como.classList.contains('on')) return;
+    textos.forEach(function (x) {
+      var q = B.suave(B.tramo(E.pal, x[1], x[1] + 0.13));
+      x[0].style.opacity = q.toFixed(3);
+      x[0].style.transform = 'translateY(' + (24 * (1 - q)).toFixed(1) + 'px)';
+    });
+  }
+
+  var ultimoTexto = '';
+  function marcarHora() {
+    var min = Math.round(E.h * 60), hh = Math.floor(min / 60) % 24, mm = min % 60;
+    var txt = hh + ':' + (mm < 10 ? '0' : '') + mm;
+    if (txt === ultimoTexto) return;
+    ultimoTexto = txt; rHora.textContent = txt; rDia.textContent = E.h >= 24 ? 'lunes' : 'domingo';
+  }
+
+  function cuadro(ahora) {
+    mover(ahora); marcarHora();
+    // tapada por una diapositiva, la calle no se dibuja. En la revelación hace falta para los latidos
+    if (!C.tapa() || (E.rev > 0 && E.rev < 0.6)) B.dibujar(ahora / 1000);
+    esc.classList.toggle('dia', B.esDeDia());
+    preguntar(); C.cuadro(ahora);
+    S.cuadro(E, B.oscuridad(), B.latidos());
+    requestAnimationFrame(cuadro);
+  }
+
+  function ajustar() {
+    var k = Math.min(innerWidth / 1920, innerHeight / 1080);
+    esc.style.transform = 'translate(' + (innerWidth - 1920 * k) / 2 + 'px,' + (innerHeight - 1080 * k) / 2 + 'px) scale(' + k + ')';
+    B.tamano(k); C.tamano(k);
+  }
+  addEventListener('resize', ajustar); ajustar();
+
+  // Si alguien la maneja a mano, deja de avanzar sola
+  function sig() { ponerAuto(false); terminarSalto(); ir(actual + 1); }
+  function ant() { ponerAuto(false); saltarA((pendiente < 0 ? actual : pendiente) - 1); }
+  function pantalla() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {}); }
+  // El navegador recién deja sonar después del primer clic o la primera tecla
+  ['pointerdown', 'keydown'].forEach(function (x) { addEventListener(x, S.iniciar, true); });
+  addEventListener('keydown', function (ev) {
+    if (ev.ctrlKey || ev.altKey || ev.metaKey) return;
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'PageDown' || k === 'Enter') { ev.preventDefault(); if (!ev.repeat) sig(); }
+    else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace') { ev.preventDefault(); if (!ev.repeat) ant(); }
+    else if (k === 'Home' || k === '0' || ev.code === 'Numpad0') { ev.preventDefault(); if (!ev.repeat) { ponerAuto(false); saltarA(0); } }   // 0 o Inicio: se reinicia
+    else if (k === 'End') { ponerAuto(false); saltarA(momentos.length - 1); }
+    else if ((k === 'r' || k === 'R') && !ev.repeat) { terminarSalto(); ponerAuto(!auto); }
+    else if ((k === 'm' || k === 'M') && !ev.repeat) S.silenciar();
+    else if (k === 'f' || k === 'F') pantalla();
+  });
+  addEventListener('click', sig);
+  addEventListener('contextmenu', function (ev) { ev.preventDefault(); ant(); });
+  addEventListener('dragstart', function (ev) { ev.preventDefault(); });
+
+  var pedida = Math.max(1, Math.min(ESCENAS.length, parseInt(location.hash.slice(1), 10) || 1)) - 1;
+  var primero = 0;
+  while (momentos[primero].i !== pedida) primero++;
+  ponerYa(primero);
+  window.__ir = function (n, directo) { if (directo) ponerYa(n); else ir(n); }; window.__actual = function () { return actual; }; window.__momentos = momentos; window.__escenas = ESCENAS;
+  requestAnimationFrame(cuadro);
+})();
+</script>
+</body>
+</html>

@@ -17,13 +17,13 @@ Funciona sin internet: todo lo que usa está dentro de cada carpeta.
 
 | Carpeta | Para qué es | Duración |
 |---|---|---|
-| [`Exposicion tecnica`](Exposicion%20tecnica) | La exposición completa del proyecto: problema, hardware, firmware, aplicación, ventajas, limitaciones y planes a futuro | 17 diapositivas |
-| [`Exhibicion`](Exhibicion) | Corre **sola en loop**, para dejarla en una pantalla durante la muestra | ~1 minuto por vuelta |
-| [`Publico general`](Publico%20general) | Más corta y orientada al producto, para gente sin conocimientos técnicos | 10 diapositivas |
+| [`Presentacion tecnica`](Presentacion%20tecnica) | La presentación completa del proyecto: problema, hardware, firmware, aplicación, ventajas, limitaciones y planes a futuro | 17 diapositivas |
+| [`Presentacion general`](Presentacion%20general) | La historia de Marta y cómo VitaLink la acompaña, para todo el público. Tiene música y efectos | 47 pasos |
+| [`Presentacion automatica`](Presentacion%20automatica) | Corre **sola en loop y sin sonido**, para dejarla en una pantalla durante la muestra | ~1 minuto y medio por vuelta |
 
 ## Controles
 
-### Exposición técnica
+### Presentación técnica
 
 | Acción | Tecla o mouse |
 |---|---|
@@ -34,26 +34,30 @@ Funciona sin internet: todo lo que usa está dentro de cada carpeta.
 | Girar la pulsera 3D | Arrastrar con el mouse |
 | Armar / desarmar la pulsera (diapositiva *Por dentro*) | **E** |
 
-### Exhibición
+### Presentación general
+
+| Acción | Tecla o mouse |
+|---|---|
+| Siguiente | **→**, **espacio**, **Enter** o **clic izquierdo** |
+| Anterior | **←** o **clic derecho** |
+| Reiniciar | **0** o **Inicio** |
+| Ir al final | **Fin** |
+| Pantalla completa | **F** |
+| Activar o desactivar el avance automático | **R** |
+| Activar o desactivar el sonido | **M** |
+
+El navegador activa el sonido recién después del primer clic o la primera tecla.
+
+### Presentación automática
 
 | Acción | Tecla o mouse |
 |---|---|
 | Pantalla completa | **F** o **clic** |
-| Pasar a mano | **→** / **←** (la presentación deja de avanzar sola) |
+| Pasar a mano | **→** / **←** (después de 1 minuto sin tocar nada, vuelve a avanzar sola) |
 | Volver al modo automático | **R** |
-
-### Público general
-
-| Acción | Tecla o mouse |
-|---|---|
-| Siguiente | **→**, **espacio** o **clic izquierdo** |
-| Anterior | **←** o **clic derecho** |
-| Primera / última diapositiva | **Inicio** / **Fin** |
-| Pantalla completa | **F** |
-
-En las diapositivas con varios ítems, cada **siguiente** muestra uno nuevo; cuando ya salieron todos, pasa a la diapositiva siguiente.
+| Reiniciar | **0** o **Inicio** |
 
 ## Consejos
 
-- Para **ensayar** una diapositiva puntual, agregar `#` y el número al final de la dirección; por ejemplo, `index.html#7` arranca en la diapositiva 7.
+- Para **ensayar** una parte puntual de la presentación técnica o de la general, agregar `#` y el número al final de la dirección; por ejemplo, `index.html#7` arranca en la diapositiva 7 de la técnica o en la escena 7 de la general.
 - Las animaciones en 3D necesitan una computadora con aceleración gráfica. Conviene **probarla antes en la compu y el proyector** donde se va a presentar.
