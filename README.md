@@ -273,6 +273,7 @@ Hecha en **React Native (Expo)** con **Firebase**: autenticación anónima, Clou
 ├── capturas/                     # Capturas de la aplicación
 ├── Presentaciones/               # Presentaciones del proyecto (se abren en el navegador)
 ├── Assets/                       # Imágenes y renders del README
+├── Documentacion/                # Informe técnico final (PDF)
 ├── Informe Proyecto.md           # Evolución del proyecto, decisiones y consideraciones
 └── feedback.md                   # Notas de las reuniones de seguimiento
 ```
@@ -284,6 +285,7 @@ Hecha en **React Native (Expo)** con **Firebase**: autenticación anónima, Clou
 | `feature-aplicacion-movil` | Desarrollo de la aplicación móvil |
 
 > La historia completa del proyecto (componentes descartados, versiones de la placa, problemas y soluciones) está en el [**Informe del proyecto**](Informe%20Proyecto.md).
+> La investigación, el diseño y el funcionamiento del proyecto están en el [**Informe técnico final**](Documentacion/Informe%20Tecnico%20Final.pdf), de noviembre de 2026. Los valores actuales del firmware están en este README.
 
 ---
 
